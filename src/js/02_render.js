@@ -460,7 +460,7 @@ function render(){
   if(gs&&gs.value&&ui.mode!=='search'){ gs.value=''; ui.search=''; $('#searchClear').classList.add('hidden'); }
   /* 重绘时保留底部浮条相关的 class，否则它们的定位会瞬间掉回去 */
   const keepBar=(document.body.classList.contains('mv-bar')?' mv-bar':'')+(document.body.classList.contains('undo-bar')?' undo-bar':'');
-  document.body.className=(ui.sideOpen?'side-open ':'')+'mode-'+ui.mode+keepBar;
+  document.body.className=(ui.sideOpen?'side-open ':'')+'mode-'+ui.mode+(isCommercialProduct()?' commercial-shell':'')+keepBar;
   syncKbUI();
   syncTabbar();
   firstReviewMaybe();
@@ -468,10 +468,14 @@ function render(){
 
 /* 底部导航的高亮与小红点 */
 function syncTabbar(){
-  const cur=ui.mode==='today'?'today':(ui.mode==='words'?'words':(ui.mode==='flash'?'flash':(ui.mode==='tags'||ui.mode==='speak'?'more':'list')));
+  const comm=isCommercialProduct();
+  const cur=comm
+    ?(ui.mode==='today'||ui.mode==='flash'?'today':'list')
+    :(ui.mode==='today'?'today':(ui.mode==='words'?'words':(ui.mode==='flash'?'flash':(ui.mode==='tags'||ui.mode==='speak'?'more':'list'))));
   $$('#tabbar .tab-item').forEach(el=>el.classList.toggle('on',el.dataset.tab===cur));
-  const d=$('#tabFlashDot');
-  if(d){ const n=typeof dueCount==='function'?dueCount():0; d.classList.toggle('hidden',!(n>0)); }
+  const n=typeof dueCount==='function'?dueCount():0;
+  const d=$('#tabFlashDot'); if(d) d.classList.toggle('hidden',!(n>0));
+  const dt=$('#tabFlashDotToday'); if(dt) dt.classList.toggle('hidden',!(n>0));
 }
 
 function renderSidebar(){
@@ -496,7 +500,24 @@ function renderSidebar(){
   }).join('');
 }
 
+function syncPaneHeader(){
+  const seg=$('#paneNoteSeg'), title=$('#paneTitle');
+  if(!seg||!title) return;
+  const showSeg=isCommercialProduct()&&(ui.mode==='list'||ui.mode==='edit'||ui.mode==='words');
+  seg.hidden=!showSeg;
+  title.hidden=showSeg;
+  if(showSeg){
+    const activeSeg=ui.mode==='words'?'words':'list';
+    seg.querySelectorAll('[data-noteseg]').forEach(b=>{
+      const on=b.dataset.noteseg===activeSeg;
+      b.classList.toggle('on',on);
+      b.setAttribute('aria-selected',on?'true':'false');
+    });
+  }
+}
+
 function renderPane(){
+  syncPaneHeader();
   if(ui.mode==='today'){ renderToday(); return; }
   if(ui.mode==='edit'){ renderNoteList(); return; }
   if(ui.mode==='tags'){ renderTagsPane(); return; }
@@ -521,21 +542,65 @@ function notesForFolder(){
   });
 }
 
+function lightTipDismissedGet(){
+  try{ return localStorage.getItem(LIGHT_TIP_DISMISS_KEY)==='1'; }catch(_){ return false; }
+}
+function lightTipDismiss(){
+  try{ localStorage.setItem(LIGHT_TIP_DISMISS_KEY,'1'); }catch(_){}
+}
+function firstOwnCalloutHTML(){
+  if(typeof firstOwnOffered!=='function'||!firstOwnOffered()) return '';
+  return '<div class="a-callout"><button class="btn primary" type="button" id="firstOwnStart">'+(typeof firstOwnDraft!=='undefined'&&firstOwnDraft&&!firstOwnDraft.review?'继续写一句':'用我的截图')+'</button></div>';
+}
+function bindFirstOwnStart(){
+  const own=$('#firstOwnStart');
+  if(own) own.onclick=()=>typeof firstOwnDraft!=='undefined'&&firstOwnDraft&&!firstOwnDraft.review?firstOwnOpen():$('#firstOwnFile').click();
+}
+function commNotePrefixHTML(){
+  if(!isCommercialProduct()) return '';
+  const due=typeof dueCount==='function'?dueCount():0;
+  const tipHtml=lightTipDismissedGet()?'':(
+    '<div class="note-env-tip" id="noteEnvTip">'+
+      '<span class="note-env-txt">'+(due>0?'✨ 今日有一小轮轻量复习可做，随时去练一轮':'🌱 随手记下表达即可，有空再去「练习」里过一小轮')+'</span>'+
+      (due>0?'<button class="mini-btn" id="btnNoteGoToday" type="button">去练一轮</button>':'')+
+      '<button class="note-tip-x" id="btnNoteDismissTip" type="button" aria-label="关闭提示">×</button>'+
+    '</div>'
+  );
+  const pills=['<button class="folder-pill'+(ui.folder==='all'?' active':'')+'" type="button" data-folder-pill="all">全部</button>']
+    .concat((state.folders||[]).map(f=>
+      '<span class="folder-pill-wrap'+(ui.folder===f.id?' active':'')+'">'+
+        '<button class="folder-pill'+(ui.folder===f.id?' active':'')+'" type="button" data-folder-pill="'+esc(f.id)+'">'+esc(f.name)+'</button>'+
+        (ui.folder===f.id?'<button class="fp-more" type="button" data-fmore="'+esc(f.id)+'" aria-label="管理文件夹 '+esc(f.name)+'">⋯</button>':'')+
+      '</span>'
+    ))
+    .concat(['<button class="folder-pill folder-pill-add" id="btnInlineNewFolder" type="button">＋ 新建文件夹</button>'])
+    .join('');
+  return firstOwnCalloutHTML()+tipHtml+'<div class="folder-strip" aria-label="文件夹筛选">'+pills+'</div>';
+}
+function bindCommNotePrefix(){
+  bindFirstOwnStart();
+  const go=$('#btnNoteGoToday'); if(go) go.onclick=()=>{ persistEditor(); ui.mode='today'; ui.practiceSlide=0; render(); };
+  const dis=$('#btnNoteDismissTip'); if(dis) dis.onclick=()=>{ lightTipDismiss(); renderNoteList(); };
+  const nf=$('#btnInlineNewFolder'); if(nf) nf.onclick=()=>$('#btnNewFolder').click();
+}
+
 function renderNoteList(){
   $('#paneTitle').textContent=folderName();
   $('#btnNewNote').style.display='inline-flex';
   const notes=notesForFolder();
   const box=$('#noteList');
+  const prefix=commNotePrefixHTML();
   if(!notes.length){
-    box.innerHTML='<div class="empty-state">'+
+    box.innerHTML=prefix+'<div class="empty-state">'+
       '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg>'+
-      '<div><b>'+(ui.folder==='all'?'还没有笔记':'这个文件夹还没有笔记')+'</b><br>点下面按钮或右上角 ＋ 新建一篇笔记，开始积累你的英语表达。'+((window.APP_CONFIG&&window.APP_CONFIG.product==='commercial')?'':'<br><span style="font-size:12px;color:var(--text3)">如果这是新候选文件，请从旧文件导出完整备份，再到设置中导入。</span>')+'</div>'+
+      '<div><b>'+(ui.folder==='all'?'还没有笔记':'这个文件夹还没有笔记')+'</b><br>点下面按钮或右上角 ＋ 新建一篇笔记，开始积累你的英语表达。'+(isCommercialProduct()?'':'<br><span style="font-size:12px;color:var(--text3)">如果这是新候选文件，请从旧文件导出完整备份，再到设置中导入。</span>')+'</div>'+
       '<button class="btn primary" id="emptyNewNote" type="button" style="margin-top:18px;min-height:48px;padding:0 28px">＋ 新建一篇笔记</button>'+
     '</div>';
+    bindCommNotePrefix();
     const en=$('#emptyNewNote'); if(en) en.addEventListener('click',newNote);
     return;
   }
-  box.innerHTML=notes.map(n=>{
+  box.innerHTML=prefix+notes.map(n=>{
     const fb=ui.folder==='all'?(state.folders.find(f=>f.id===n.folderId)?.name||''):'';
     const pinSvg='<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
     return '<div class="note-item'+(ui.note===n.id?' active':'')+(n.pinAt?' pinned':'')+'" data-note="'+n.id+'">'+
@@ -547,6 +612,7 @@ function renderNoteList(){
       '<button class="ni-pin'+(n.pinAt?' on':'')+'" data-npin="'+n.id+'" aria-label="'+(n.pinAt?'取消置顶':'置顶')+'笔记 '+esc(n.title||'')+'">'+pinSvg+'</button>'+
     '</div>';
   }).join('');
+  bindCommNotePrefix();
 }
 
 function srsPill(w){

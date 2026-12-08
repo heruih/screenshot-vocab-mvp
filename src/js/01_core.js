@@ -48,8 +48,24 @@ function applyLookPrefs(){
   /* 全局字体不再切换，固定系统默认；字体改为编辑器内局部/后续输入控制 */
   document.documentElement.setAttribute('data-font','system');
 }
+const DEFAULT_HOME_KEY='en-default-home-v1';
+const LIGHT_TIP_DISMISS_KEY='en-note-light-tip-v1';
+function isCommercialProduct(){ return !!(window.APP_CONFIG&&window.APP_CONFIG.product==='commercial'); }
+function defaultHomeGet(){
+  if(!isCommercialProduct()) return 'today';
+  try{
+    const v=localStorage.getItem(DEFAULT_HOME_KEY);
+    if(v==='today'||v==='list') return v;
+  }catch(_){}
+  return 'list';
+}
+function defaultHomeSet(v){
+  const next=v==='today'?'today':'list';
+  try{ localStorage.setItem(DEFAULT_HOME_KEY,next); }catch(_){}
+  return next;
+}
 let state=null;
-let ui={sideOpen:false,mode:'today',folder:'all',note:null,tag:null,lastNote:null,selectedRange:null,empowerText:'',wordFilter:'all',prevMode:'list',search:'',wordSort:'time',wordTag:'',selMode:false,sel:[],logTerm:'',tagEdit:false,tagNewOpen:false};
+let ui={sideOpen:false,mode:defaultHomeGet(),folder:'all',note:null,tag:null,lastNote:null,selectedRange:null,empowerText:'',wordFilter:'all',prevMode:'list',search:'',wordSort:'time',wordTag:'',selMode:false,sel:[],logTerm:'',tagEdit:false,tagNewOpen:false,practiceSlide:0};
 
 function defaultState(){
   const t=Date.now();

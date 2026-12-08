@@ -187,7 +187,104 @@ function todayAiDialogue(){
   if(fb&&fb.length){ openAiPackPractice(fb); }
   else toast('还没有可练的词，先去攒几个表达','warn');
 }
+const PRACTICE_REGISTRY=[
+  {id:'recall',icon:'🎬',title:'场景回想',desc:'看场景先想英文 · 练主动提取',run:()=>aStartRecall()},
+  {id:'flash',icon:'🗂️',title:'英文闪卡',desc:'轻量自测记忆 · 不清全库队列',run:()=>{ui.mode='flash';ui.flash=null;render();}},
+  {id:'write',icon:'✍️',title:'写作练习',desc:'用学过的表达写句 · AI 批改',run:()=>openWriteModal()},
+  {id:'ai',icon:'💬',title:'AI 对话',desc:'围绕刚学表达真实开口几轮',run:()=>todayAiDialogue()},
+  {id:'batch',icon:'🗓️',title:'批量情景对话',desc:'按组挑选今天想用的场景',run:()=>batchOpen()},
+  {id:'words',icon:'📅',title:'按日期回看',desc:'按收录时间翻看近期表达',run:()=>aOpenWords('all')},
+  {id:'favorites',icon:'⭐',title:'收藏对话',desc:'回看练过的好句子与对话',run:()=>aiOpenFavorites()},
+  {id:'add',icon:'➕',title:'手动添加表达',desc:'直接记下一句新词或整句表达',run:()=>aNewWord()},
+  {id:'backup',icon:'💾',title:'完整备份',desc:'随时导出或恢复全部学习数据',run:()=>aOpenBackup()},
+  {id:'listen_read',icon:'🎧',title:'精听跟读',desc:'逐句精听模仿节奏（下阶段接入）',soon:true},
+  {id:'cloze',icon:'🧩',title:'语境填空',desc:'在真题或对话语境中辨析用法',soon:true},
+  {id:'mock_test',icon:'📝',title:'阶段小测',desc:'每隔一段做次轻量化输出检查',soon:true}
+];
+function renderCommercialToday(box){
+  $('#paneTitle').textContent='练习';$('#btnNewNote').style.display='none';
+  const examView=personaIsExam();
+  const pending=state.words.filter(aPending),due=dueList(),inboxN=ocrInboxRead().length,organizeN=pending.length+inboxN;
+  const slide=ui.practiceSlide===1?1:0;
+  const roundGoal=due.length?Math.min(due.length,5):0;
+  const roundHint=examView
+    ?(roundGoal?'挑了 '+roundGoal+' 个重点错题，先练这一小轮就好':'错题队列轻松，随时可以切去「练别的」')
+    :(roundGoal?'今天只需过 '+roundGoal+' 个表达的一小轮，不要求清空全库':'今天暂无必刷任务，可以去「练别的」挑一项轻松练');
+  const gridHtml=PRACTICE_REGISTRY.map(item=>
+    '<button class="p-card'+(item.soon?' is-soon':'')+'" type="button" data-pact="'+item.id+'">'+
+      '<div class="p-card-top"><span class="p-ico" aria-hidden="true">'+item.icon+'</span>'+(item.soon?'<span class="p-soon-tag">备选·即将</span>':'')+'</div>'+
+      '<div class="p-t">'+esc(item.title)+'</div>'+
+      '<div class="p-d">'+esc(item.desc)+'</div>'+
+    '</button>'
+  ).join('');
+  box.innerHTML=
+    '<div class="practice-stage'+(slide===1?' is-slide-1':'')+'" id="practiceStage">'+
+      '<div class="practice-track" id="practiceTrack">'+
+        '<section class="practice-slide" data-pslide="0" aria-label="今日一小轮">'+
+          firstOwnCalloutHTML()+
+          '<div class="today-hero practice-hero">'+
+            '<div class="th-kicker">每日轻量主线</div>'+
+            '<div class="th-title">今日一小轮</div>'+
+            '<p class="practice-sub">'+esc(roundHint)+'</p>'+
+            '<div id="practiceTracksSlot"></div>'+
+            '<div class="th-actions">'+
+              '<button class="th-btn primary" type="button" id="thStart">'+(examView?'开始错题一小轮':'开始今日一小轮')+'</button>'+
+              (organizeN?'<button class="th-btn" type="button" id="thOrganize">待整理 '+organizeN+'</button>':'')+
+            '</div>'+
+          '</div>'+
+          (aRead(A_TASK_KEY,null)?'<div class="practice-resume"><button class="btn" id="aResumeGpt" type="button">继续未完成的 ChatGPT 练习</button></div>':'')+
+          '<button class="practice-peek" id="practicePeekBtn" type="button">'+
+            '<span class="pp-dots"><i></i><b></b></span>'+
+            '<span>想换种练法？左滑或点我看「练别的」 →</span>'+
+          '</button>'+
+        '</section>'+
+        '<section class="practice-slide" data-pslide="1" aria-label="练别的">'+
+          '<div class="practice-slide-head">'+
+            '<button class="mini-btn" id="practiceBackBtn" type="button">← 回到今日一小轮</button>'+
+            '<span class="practice-slide-title">练别的</span>'+
+          '</div>'+
+          '<div class="p-grid">'+gridHtml+'</div>'+
+        '</section>'+
+      '</div>'+
+    '</div>';
+  bindFirstOwnStart();
+  const thStart=$('#thStart');
+  if(thStart)thStart.onclick=()=>{if(firstReviewStart())return;ui.mode='flash';ui.flash=null;render();};
+  const thOrganize=$('#thOrganize');
+  if(thOrganize)thOrganize.onclick=()=>{if(inboxN)ocrInboxShow();else aOpenWords('pending');};
+  if($('#aResumeGpt'))$('#aResumeGpt').onclick=()=>{const task=aRead(A_TASK_KEY,null);const words=state.words.filter(w=>task&&task.wordIds.includes(w.id));openAiPackPractice(words);};
+  const setSlide=idx=>{
+    ui.practiceSlide=idx===1?1:0;
+    const st=$('#practiceStage');
+    if(st)st.classList.toggle('is-slide-1',ui.practiceSlide===1);
+  };
+  const peek=$('#practicePeekBtn'); if(peek) peek.onclick=()=>setSlide(1);
+  const back=$('#practiceBackBtn'); if(back) back.onclick=()=>setSlide(0);
+  const stage=$('#practiceStage');
+  if(stage){
+    let sx=0,sy=0,tracking=false;
+    stage.addEventListener('touchstart',e=>{
+      if(e.touches.length!==1)return;
+      sx=e.touches[0].clientX;sy=e.touches[0].clientY;tracking=true;
+    },{passive:true});
+    stage.addEventListener('touchend',e=>{
+      if(!tracking)return;tracking=false;
+      const t=e.changedTouches&&e.changedTouches[0];if(!t)return;
+      const dx=t.clientX-sx,dy=t.clientY-sy;
+      if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.3)return;
+      if(dx<0&&ui.practiceSlide===0)setSlide(1);
+      else if(dx>0&&ui.practiceSlide===1)setSlide(0);
+    },{passive:true});
+  }
+  box.querySelectorAll('[data-pact]').forEach(btn=>btn.onclick=()=>{
+    const item=PRACTICE_REGISTRY.find(x=>x.id===btn.dataset.pact);
+    if(!item)return;
+    if(item.soon){toast('「'+item.title+'」已预留入口，后续版本接入');return;}
+    item.run();
+  });
+}
 renderToday=function(){
+  if(isCommercialProduct()){ renderCommercialToday($('#noteList')); return; }
   $('#paneTitle').textContent='今日';$('#btnNewNote').style.display='none';
   const examView=personaIsExam();
   const pending=state.words.filter(aPending),due=dueList(),weak=aWeakWords(),box=$('#noteList');

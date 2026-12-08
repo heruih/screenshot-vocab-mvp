@@ -62,7 +62,13 @@
       <button class="icon-btn" id="btnMenu" title="打开菜单" aria-label="打开菜单">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
+      <div class="pane-seg" id="paneNoteSeg" hidden role="tablist" aria-label="笔记与表达库切换">
+        <button class="pane-seg-btn on" type="button" data-noteseg="list" role="tab" aria-selected="true">笔记</button>
+        <button class="pane-seg-btn" type="button" data-noteseg="words" role="tab" aria-selected="false">表达库</button>
+      </div>
       <h2 id="paneTitle">全部笔记</h2>
+      <button class="hdr-pill-btn comm-only" id="btnButler" type="button" title="学习管家" aria-label="打开学习管家">🎩</button>
+      <button class="hdr-pill-btn comm-only" id="btnTopSettings" type="button" title="设置" aria-label="打开设置">⚙️</button>
       <button class="icon-btn" id="btnNewNote" title="新建笔记" aria-label="新建笔记">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       </button>
@@ -476,6 +482,28 @@
       </button>
     </div>
     <div class="wm-body st-body">
+      <section class="st-group open comm-only" id="stgDefaultHome">
+        <button class="st-g-head" data-stg="stgDefaultHome" type="button"><span class="st-g-t">打开后默认首页</span><span class="st-g-s" id="stgSumDefaultHome">📒 笔记页</span><b class="st-chev">›</b></button>
+        <div class="st-g-body">
+          <div class="persona-pick-row">
+            <button class="persona-pick" data-defhome="list" type="button">📒<span>笔记页（默认）</span></button>
+            <button class="persona-pick" data-defhome="today" type="button">🎯<span>练习页</span></button>
+          </div>
+          <div class="st-note">只影响打开网站时先落到哪一页；底部 3 个主入口随时切换，数据完全共通。</div>
+        </div>
+      </section>
+      <section class="st-group comm-only" id="stgMoreHub">
+        <button class="st-g-head" data-stg="stgMoreHub" type="button"><span class="st-g-t">更多功能</span><span class="st-g-s">标签 / 发音 / 写作历史 / 反馈</span><b class="st-chev">›</b></button>
+        <div class="st-g-body">
+          <div class="stg-hub-grid">
+            <button class="btn stg-hub-btn" type="button" data-more-act="tags">🏷️ 标签聚合</button>
+            <button class="btn stg-hub-btn" type="button" data-more-act="speak">🎙️ 发音记录</button>
+            <button class="btn stg-hub-btn" type="button" data-more-act="write-history">✍️ 写作历史</button>
+            <button class="btn stg-hub-btn" type="button" data-more-act="guide">📖 使用手册</button>
+            <button class="btn stg-hub-btn" type="button" data-more-act="feedback">💬 意见反馈</button>
+          </div>
+        </div>
+      </section>
       <section class="st-group" id="stgPersona">
         <button class="st-g-head" data-stg="stgPersona" type="button"><span class="st-g-t">学习身份</span><span class="st-g-s" id="stgSumPersona">自由学习</span><b class="st-chev">›</b></button>
         <div class="st-g-body">
@@ -755,25 +783,29 @@
   <button class="mv-btn ghost" id="mvCancel">取消</button>
 </div>
 
-<!-- ============ 手机底部导航（编辑页自动隐藏） ============ -->
+<!-- ============ 手机底部导航（编辑页自动隐藏；商业版为桌面/手机统一 3 格纯点底栏） ============ -->
 <nav id="tabbar" aria-label="主导航">
-  <button class="tab-item" data-tab="today">
-    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-    <span>今日</span>
+  <button class="tab-item tab-comm" data-tab="capture" type="button">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    <span>收词</span>
   </button>
-  <button class="tab-item" data-tab="list">
+  <button class="tab-item" data-tab="today" type="button">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    <span class="tab-lbl-legacy">今日</span><span class="tab-lbl-comm">练习</span><i class="tab-dot hidden" id="tabFlashDotToday"></i>
+  </button>
+  <button class="tab-item" data-tab="list" type="button">
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg>
     <span>笔记</span>
   </button>
-  <button class="tab-item" data-tab="words">
+  <button class="tab-item tab-legacy" data-tab="words" type="button">
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
     <span>表达库</span>
   </button>
-  <button class="tab-item" data-tab="flash">
+  <button class="tab-item tab-legacy" data-tab="flash" type="button">
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
     <span>复习</span><i class="tab-dot hidden" id="tabFlashDot"></i>
   </button>
-  <button class="tab-item" data-tab="more">
+  <button class="tab-item tab-legacy" data-tab="more" type="button">
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     <span>更多</span>
   </button>
@@ -822,6 +854,31 @@
       <button class="btn primary" id="feedbackSend" type="submit">提交反馈</button>
       <p class="a-note" id="feedbackStatus" role="status" aria-live="polite"></p>
     </form>
+  </div>
+</div>
+
+<!-- 学习管家（规则速查 + 常用引导入口，零 AI token） -->
+<div class="modal" id="butlerModal" role="dialog" aria-modal="true" aria-label="学习管家" hidden>
+  <div class="modal-card butler-card">
+    <div class="wm-head">
+      <div><b>🎩 学习管家</b></div>
+      <button class="modal-close" id="butlerClose" type="button" aria-label="关闭学习管家">×</button>
+    </div>
+    <div class="wm-body butler-body">
+      <div class="butler-status" id="butlerStatus"></div>
+      <div class="butler-q-list" id="butlerQuestions">
+        <button class="btn butler-q" type="button" data-bq="shot">📷 怎么用截图导入收词？</button>
+        <button class="btn butler-q" type="button" data-bq="round">🎯 今天的一小轮怎么练？</button>
+        <button class="btn butler-q" type="button" data-bq="home">🏠 怎么把默认首页改到练习页？</button>
+        <button class="btn butler-q" type="button" data-bq="folder">📁 怎么按文件夹整理笔记？</button>
+      </div>
+      <div class="butler-reply" id="butlerReply">点上面任意问题，我直接带你去对应页面或说明操作。</div>
+      <div class="butler-actions">
+        <button class="btn primary" type="button" data-bact="capture">去截图收词</button>
+        <button class="btn" type="button" data-bact="today">去今日练习</button>
+        <button class="btn" type="button" data-bact="settings">打开设置</button>
+      </div>
+    </div>
   </div>
 </div>
 

@@ -551,6 +551,38 @@ function initApiGuide(){
   };
   try{ renderGuideTabs(); renderGuidePanel(); }catch(e){ console.error('分步引导渲染失败',e); }
 }
+function syncDefaultHomeUI(){
+  const mode=defaultHomeGet();
+  const sum=$('#stgSumDefaultHome');
+  if(sum) sum.textContent=mode==='today'?'🎯 练习页':'📒 笔记页';
+  $$('#stgDefaultHome [data-defhome]').forEach(b=>b.classList.toggle('active',b.dataset.defhome===mode));
+}
+function openCaptureSheet(){
+  persistEditor();
+  ocrResetSingle();
+  ocrShowPanel('import');
+  $('#ocrChooseFile').hidden=false;
+  const st=$('#ocrStatus');
+  if(st&&!st.textContent) st.textContent='选择一张或多张英文截图，支持相册一次多选导入。';
+  $('#ocrSheet').classList.add('show');
+}
+const BUTLER_ANSWERS={
+  shot:'点底栏最左「📷 收词」选择英文截图，框选或整图识别后点选表达即可存入笔记与表达库。',
+  round:'点底栏最右「🎯 练习」就能开始今日一小轮；页面底部还可以切去「练别的」做场景回想、写作或对话。',
+  home:'点右上角「⚙️ 设置 → 打开后默认首页」，可在「📒 笔记页」和「🎯 练习页」之间随时切换。',
+  folder:'在笔记页顶部文件夹条点击即可切换文件夹；点选中文件夹旁的「⋯」可重命名或删除。'
+};
+function openButlerModal(){
+  const m=$('#butlerModal'); if(!m) return;
+  const due=typeof dueCount==='function'?dueCount():0;
+  const st=$('#butlerStatus');
+  if(st) st.textContent='当前共 '+(state.notes||[]).length+' 篇笔记 · '+(state.words||[]).length+' 个表达'+(due?' · 今日有轻量小轮可练':'');
+  m.hidden=false; m.classList.add('show');
+}
+function closeButlerModal(){
+  const m=$('#butlerModal'); if(!m) return;
+  m.classList.remove('show'); m.hidden=true;
+}
 function openSettings(){
   $('#stBase').value=state.settings.baseUrl||'';
   $('#stKey').value=state.settings.apiKey||'';
@@ -558,8 +590,10 @@ function openSettings(){
   $('#stPexels').value=state.settings.pexelsKey||'';
   $('#stPixabay').value=state.settings.pixabayKey||'';
   $('#stTone').value=state.settings.tone||'friend';
-  $$('#settingsModal .st-group').forEach(g=>g.classList.toggle('open',g.id==='stgAi'));
+  const defaultOpen=isCommercialProduct()?'stgDefaultHome':'stgAi';
+  $$('#settingsModal .st-group').forEach(g=>g.classList.toggle('open',g.id===defaultOpen));
   syncSettingsUI();
+  try{ syncDefaultHomeUI(); }catch(_){}
   try{ personaSyncUI(); }catch(_){}
   try{ syncProviderCards(); }catch(_){}
   try{ initApiGuide(); }catch(_){}
@@ -1095,6 +1129,24 @@ function bindEvents(){
   /* 设置分组：手风琴，点开一个就收起别的。
      用事件委托绑在弹窗上：动态插入的分组（如账号）也能响应，不依赖初始化时序。 */
   $('#settingsModal').addEventListener('click',e=>{
+    const defBtn=e.target.closest('[data-defhome]');
+    if(defBtn){
+      const next=defaultHomeSet(defBtn.dataset.defhome);
+      syncDefaultHomeUI();
+      toast('已设为默认首页：'+(next==='today'?'🎯 练习页':'📒 笔记页'));
+      return;
+    }
+    const moreAct=e.target.closest('[data-more-act]');
+    if(moreAct){
+      const act=moreAct.dataset.moreAct;
+      $('#settingsModal').classList.remove('show');
+      if(act==='tags'){ persistEditor(); ui.mode='tags'; ui.note=null; ui.tag=null; ui.sideOpen=false; render(); }
+      else if(act==='speak'){ persistEditor(); ui.mode='speak'; ui.note=null; ui.sideOpen=false; render(); }
+      else if(act==='write-history'){ try{openWriteHistory();}catch(_){} }
+      else if(act==='guide'){ $('#empowerDemoModal').classList.add('show'); }
+      else if(act==='feedback'){ const fb=$('#moreFeedback'); if(fb) fb.click(); }
+      return;
+    }
     const h=e.target.closest('.st-g-head');
     if(!h) return;
     const g=h.parentElement;
@@ -1206,21 +1258,57 @@ function bindEvents(){
   $('#rowMenu').addEventListener('click',e=>{ if(e.target.id==='rowMenu') closeRowMenu(); });
   $('#undoBtn').addEventListener('click',runUndo);
 
-  /* 底部导航：笔记 / 表达库 / 复习 / 更多 */
+  /* 底部导航：商业版为 收词 / 笔记 / 练习；个人版保留 5 格 */
   $('#tabbar').addEventListener('click',e=>{
     const t=e.target.closest('[data-tab]');
     if(!t) return;
     const k=t.dataset.tab;
+    if(k==='capture'){ if(firstShotNotes())return; openCaptureSheet(); return; }
     if(k==='list'&&firstShotNotes())return;
     if(k==='more'){ ui.sideOpen=true; render(); firstShotMoreOpened(); return; }
     persistEditor();
-    if(k==='today'){ ui.mode='today'; ui.note=null; ui.tag=null; }
+    if(k==='today'){ ui.mode='today'; ui.practiceSlide=0; ui.note=null; ui.tag=null; }
     else if(k==='list'){ ui.mode='list'; ui.folder='all'; ui.note=null; ui.tag=null; }
     else if(k==='words'){ ui.mode='words'; ui.note=null; ui.selMode=false; ui.sel=[]; ui.wordFilter='all'; ui.wordTag=''; }
     else if(k==='flash'){ ui.mode='flash'; ui.note=null; ui.flash=null; }
     ui.sideOpen=false;
     render();
   });
+  const noteSeg=$('#paneNoteSeg');
+  if(noteSeg){
+    noteSeg.addEventListener('click',e=>{
+      const b=e.target.closest('[data-noteseg]');
+      if(!b) return;
+      const k=b.dataset.noteseg;
+      if(k==='list'&&firstShotNotes())return;
+      persistEditor();
+      if(k==='words'){ ui.mode='words'; ui.note=null; ui.selMode=false; ui.sel=[]; ui.wordFilter='all'; ui.wordTag=''; }
+      else{ ui.mode='list'; ui.note=null; ui.tag=null; }
+      ui.sideOpen=false;
+      render();
+    });
+  }
+  const topStg=$('#btnTopSettings');
+  if(topStg) topStg.addEventListener('click',openSettings);
+  const topBut=$('#btnButler');
+  if(topBut) topBut.addEventListener('click',openButlerModal);
+  const butlerM=$('#butlerModal');
+  if(butlerM){
+    $('#butlerClose').addEventListener('click',closeButlerModal);
+    butlerM.addEventListener('click',e=>{
+      if(e.target===butlerM){ closeButlerModal(); return; }
+      const bq=e.target.closest('[data-bq]');
+      if(bq){ const r=$('#butlerReply'); if(r) r.textContent=BUTLER_ANSWERS[bq.dataset.bq]||''; return; }
+      const ba=e.target.closest('[data-bact]');
+      if(ba){
+        const act=ba.dataset.bact;
+        closeButlerModal();
+        if(act==='capture') openCaptureSheet();
+        else if(act==='today'){ persistEditor(); ui.mode='today'; ui.practiceSlide=0; ui.note=null; ui.tag=null; render(); }
+        else if(act==='settings') openSettings();
+      }
+    });
+  }
 
   /* 内容区 */
   $('#btnNewNote').addEventListener('click',newNote);
@@ -1261,8 +1349,12 @@ function bindEvents(){
     const batchBtn=e.target.closest('[data-batch]');
     if(batchBtn){ handleBatch(batchBtn.dataset.batch); return; }
     if(e.target.closest('#wbSelMode')){
-      ui.selMode=!ui.selMode; ui.sel=[]; renderPane(); return;
+      ui.selMode=!ui.selMode; ui.sel=[]; if(ui.wordFilterOpen)wfCloseSheet(); renderPane(); return;
     }
+    const fpillMore=e.target.closest('#noteList [data-fmore]');
+    if(fpillMore){ e.stopPropagation(); openFolderMenu(fpillMore.dataset.fmore); return; }
+    const fpill=e.target.closest('[data-folder-pill]');
+    if(fpill){ persistEditor(); ui.folder=fpill.dataset.folderPill; ui.note=null; ui.mode='list'; ui.tag=null; render(); return; }
     const mbtn=e.target.closest('[data-master]');
     if(mbtn){
       const w=state.words.find(x=>x.id===mbtn.dataset.master);
