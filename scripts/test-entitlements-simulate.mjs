@@ -115,14 +115,18 @@ async function login(env, email) {
   const v = await call(env, 'POST', '/v1/auth/verify', { email, code: rc.data.devCode });
   return v.data.token;
 }
-async function grantVoice(env, email, amount, expiresAt) {
-  return call(env, 'POST', '/v1/admin/grant', { email, amount, kind: 'tts', expiresAt },
+async function grantVoice(env, email, amount, expiresAt, source = 'paid') {
+  return call(env, 'POST', '/v1/admin/grant', { email, amount, kind: 'tts', expiresAt, source },
     { 'X-Admin-Token': env.ADMIN_TOKEN });
 }
-async function activeUser(env, email, voiceCount = 0) {
+async function grantText(env, email, amount, expiresAt, source = 'paid') {
+  return call(env, 'POST', '/v1/admin/grant', { email, amount, kind: 'text', expiresAt, source },
+    { 'X-Admin-Token': env.ADMIN_TOKEN });
+}
+async function activeUser(env, email, voiceCount = 0, voiceSource = 'paid') {
   const token = await login(env, email);
   await call(env, 'POST', '/v1/admin/activate', { email }, { 'X-Admin-Token': 'test-admin-secret' });
-  if (voiceCount > 0) await grantVoice(env, email, voiceCount);
+  if (voiceCount > 0) await grantVoice(env, email, voiceCount, undefined, voiceSource);
   return token;
 }
 const auth = token => ({ Authorization: 'Bearer ' + token });
@@ -146,13 +150,13 @@ function section(t) { console.log('\\n' + t); }
 /* =========================================================
  * 场景 1：未开通（验证但未手动开通，必须被拦；开通后放行）
  * ======================================================= */
-section('场景1：未开通');
+section('场景1：未开通与新验证体验');
 setBeijing(2026, 11, 20, 10);
 {
   const env = makeEnv();
-  const token = await login(env, 'a1@example.com'); // 只登录不开通
+  const token = await login(env, 'a1@example.com'); // 只验证邮箱，未手动开通
   const t = await call(env, 'POST', '/v1/chat/completions', textBody(), auth(token));
-  check('未开通 DeepSeek 返回 403', t.status === 403, 'got ' + t.status);
+  check('邮箱验证即开放基础文本 AI 返回 200', t.status === 200, 'got ' + t.status);
   const firstReview = await review(env, token);
   const verifiedStatus = await call(env, 'POST', '/v1/me/status', {}, auth(token));
   check('邮箱验证即开放句子批改并扣一条免费额度', firstReview.status === 200 &&
@@ -165,6 +169,12 @@ setBeijing(2026, 11, 20, 10);
   const v = await call(env, 'POST', '/v1/tts/synthesize', { text: 'hello world' }, auth(token));
   check('未开通 CosyVoice 返回 403（前端回系统朗读）', v.status === 403, 'got ' + v.status);
 
+  const disToken = await login(env, 'disabled@example.com');
+  await call(env, 'POST', '/v1/admin/status', { email: 'disabled@example.com', status: 'disabled' },
+    { 'X-Admin-Token': 'test-admin-secret' });
+  const disRes = await call(env, 'POST', '/v1/chat/completions', textBody(), auth(disToken));
+  check('停用账号被拦 403', disRes.status === 403, 'got ' + disRes.status);
+
   await call(env, 'POST', '/v1/admin/activate', { email: 'a1@example.com' },
     { 'X-Admin-Token': 'test-admin-secret' });
   const t2 = await call(env, 'POST', '/v1/chat/completions', textBody(), auth(token));
@@ -176,8 +186,8 @@ setBeijing(2026, 11, 20, 10);
   const v2 = await call(env, 'POST', '/v1/tts/synthesize', { text: 'hello world' }, auth(voiceOnly));
   check('仅发独立语音包即可使用 CosyVoice', v2.status === 200 && v2.data.audio.startsWith('data:audio/mpeg'),
     'got ' + v2.status);
-  const voiceOnlyText = await call(env, 'POST', '/v1/chat/completions', textBody(), auth(voiceOnly));
-  check('仅发独立语音包不开放 DeepSeek', voiceOnlyText.status === 403);
+  const pendingText = await call(env, 'POST', '/v1/chat/completions', textBody(), auth(voiceOnly));
+  check('未停用账号验证后可用基础文本 AI', pendingText.status === 200);
 }
 
 /* =========================================================
@@ -244,7 +254,7 @@ section('场景4：硬封顶后回系统朗读');
 setBeijing(2026, 11, 22, 10);
 {
   const env = makeEnv({ simMicro: 60_000_000 }); // 每次固定 60 元：2 次过 100，第 3 次 60+120>150 被拦
-  const token = await activeUser(env, 'cap@example.com', 3);
+  const token = await activeUser(env, 'cap@example.com', 3, 'free');
 
   const r1 = await call(env, 'POST', '/v1/tts/synthesize', { text: 'first sentence' }, auth(token));
   check('第 1 句语音放行', r1.status === 200, 'got ' + r1.status);
@@ -269,7 +279,7 @@ section('场景5：并发硬上限');
 setBeijing(2026, 11, 23, 10);
 {
   const env = makeEnv({ simMicro: 80_000_000 });
-  const token = await activeUser(env, 'conc@example.com', 3);
+  const token = await activeUser(env, 'conc@example.com', 3, 'free');
   const rs = await Promise.all(Array.from({ length: 3 }, () =>
     call(env, 'POST', '/v1/tts/synthesize', { text: 'one sentence here' }, auth(token))));
   const ok = rs.filter(r => r.status === 200).length;
@@ -311,7 +321,7 @@ section('场景7：两服务并发共用预算');
 setBeijing(2026, 11, 25, 10);
 {
   const env = makeEnv({ simMicro: 60_000_000 });
-  const token = await activeUser(env, 'both@example.com', 2);
+  const token = await activeUser(env, 'both@example.com', 2, 'free');
   const [t, v] = await Promise.all([
     call(env, 'POST', '/v1/chat/completions', textBody(), auth(token)),
     call(env, 'POST', '/v1/tts/synthesize', { text: 'shared budget speech' }, auth(token))
@@ -940,6 +950,57 @@ setBeijing(2026, 11, 28);
   const guestBody = { trialId: crypto.randomUUID(), attempt: 'I noticed it.' };
   const response = await call(env, 'POST', '/v1/dialogue/guest-review', guestBody);
   check('重复迁移后访客接口仍可批改', response.status === 200);
+}
+
+section('场景26：150 元封顶只卡免费池，不连坐付费用户');
+setBeijing(2026, 11, 25, 10);
+{
+  const env = makeEnv({ simMicro: 60_000_000 });
+  const freeTok = await activeUser(env, 'free-cap@example.test', 2, 'free');
+  const unlimTok = await activeUser(env, 'unlim-cap@example.test');
+  await call(env, 'POST', '/v1/admin/set-unlimited', { email: 'unlim-cap@example.test', unlimited: true }, { 'X-Admin-Token': env.ADMIN_TOKEN });
+  const paidTok = await activeUser(env, 'paid-safe@example.test', 2, 'paid');
+  await grantText(env, 'paid-safe@example.test', 3, undefined, 'paid');
+
+  // 免费用户用掉 2 次 60 元 -> 累计 120 元（距离 150 元只剩 30 元，单笔 60 元触发免费池封顶）
+  await review(env, freeTok);
+  await review(env, freeTok);
+
+  const freeBlocked = await review(env, freeTok);
+  check('触顶后免费用户批改被拦 402', freeBlocked.status === 402, 'got ' + freeBlocked.status);
+  const freeTtsBlocked = await call(env, 'POST', '/v1/tts/synthesize', { text: 'blocked free voice' }, auth(freeTok));
+  check('触顶后免费语音包被拦 402', freeTtsBlocked.status === 402, 'got ' + freeTtsBlocked.status);
+  const unlimBlocked = await review(env, unlimTok);
+  check('触顶后永久免费账号同样受 150 元限制 402', unlimBlocked.status === 402, 'got ' + unlimBlocked.status);
+
+  // 付费用户不受免费池封顶停服影响，且精确扣减付费包余额、记录站方真实成本
+  const paidReview = await review(env, paidTok);
+  check('触顶后付费文本包批改仍 200 放行', paidReview.status === 200, 'got ' + paidReview.status);
+  const paidChat = await call(env, 'POST', '/v1/chat/completions', textBody(), auth(paidTok));
+  check('触顶后持付费文本包场景生成仍 200 放行', paidChat.status === 200, 'got ' + paidChat.status);
+  const paidTts = await call(env, 'POST', '/v1/tts/synthesize', { text: 'paid safe voice' }, auth(paidTok));
+  check('触顶后付费语音包仍 200 放行', paidTts.status === 200, 'got ' + paidTts.status);
+
+  const paidSt = await call(env, 'GET', '/v1/me/status', null, auth(paidTok));
+  check('付费批改直接扣减付费包且未动免费句数',
+    paidSt.data.entitlements.limits.text.paidRemaining === 2 && paidSt.data.entitlements.limits.text.used === 0);
+  check('付费语音包扣减 1 句', paidSt.data.entitlements.limits.tts.paidRemaining === 1);
+  check('付费请求真实成本仍准确入账', paidSt.data.entitlements.monthly.totalMicro === 300_000_000);
+}
+
+section('场景27：同 IP 换不同邮箱刷验证码限流');
+setBeijing(2026, 11, 26, 10);
+{
+  const env = makeEnv();
+  const ipHeaders = { 'CF-Connecting-IP': '198.51.100.77' };
+  let all20Ok = true;
+  for (let i = 0; i < 20; i++) {
+    const r = await call(env, 'POST', '/v1/auth/request-code', { email: `spam${i}@example.test` }, ipHeaders);
+    if (r.status !== 200) all20Ok = false;
+  }
+  check('同一 IP 前 20 个不同邮箱允许发码', all20Ok);
+  const r21 = await call(env, 'POST', '/v1/auth/request-code', { email: 'spam20@example.test' }, ipHeaders);
+  check('同一 IP 第 21 次换邮箱发码返回 429 拦截', r21.status === 429, 'got ' + r21.status);
 }
 
 /* ---------- 汇总 ---------- */

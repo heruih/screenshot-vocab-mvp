@@ -9,6 +9,7 @@ const CODE_TTL = 10 * 60;                  // 验证码 10 分钟
 const SESSION_TTL = 30 * 24 * 60 * 60;     // 会话 30 天
 const RESEND_INTERVAL = 60;                // 同邮箱两次发信最小间隔（秒）
 const MAX_CODE_ATTEMPTS = 5;                // 验证码最多错误次数
+const IP_HOURLY_CODE_LIMIT = 20;          // 同一 IP 每小时最多请求验证码次数
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -29,7 +30,7 @@ function randomToken() {
 }
 
 /* 请求发送验证码 */
-export async function requestCode(env, email) {
+export async function requestCode(env, email, ipKey = '') {
   const kv = env.RELAY_KV;
   if (!kv) return { ok: false, status: 503, message: '登录服务暂不可用' };
   const allowDevCode = env.BILLING_MODE !== 'live' && String(env.ALLOW_DEV_AUTH) === '1';
@@ -40,6 +41,15 @@ export async function requestCode(env, email) {
     const last = parseInt((await kv.get('coderate:' + email)) || '0', 10) || 0;
     if (last && Date.now() - last < RESEND_INTERVAL * 1000) {
       return { ok: false, status: 429, message: '验证码发送太频繁，请稍后再试' };
+    }
+    if (ipKey) {
+      const hourBucket = Math.floor(Date.now() / 3600000);
+      const ipRlKey = 'coderate:ip:' + ipKey + ':' + hourBucket;
+      const ipCount = parseInt((await kv.get(ipRlKey)) || '0', 10) || 0;
+      if (ipCount >= IP_HOURLY_CODE_LIMIT) {
+        return { ok: false, status: 429, message: '当前网络请求验证码过于频繁，请稍后再试' };
+      }
+      await kv.put(ipRlKey, String(ipCount + 1), { expirationTtl: 3700 });
     }
   }
   const code = randomCode();

@@ -48,7 +48,7 @@ async function ensureMonthlyRow(db, month) {
 
 /* 调用前原子预留站方预算。仅当 total + reserved + max <= cap 时才自增，changes=1 即成功。
  * 返回 {ok, holdId, month, maxMicro}；ok=false 表示预算不足，调用方应直接 402，不调上游。 */
-export async function reserveBudget(env, service, maxMicro, now = new Date()) {
+export async function reserveBudget(env, service, maxMicro, now = new Date(), opts = {}) {
   if (!Number.isSafeInteger(maxMicro) || maxMicro < 0) throw new Error('Invalid budget reservation');
   const db = env.DB;
   const month = beijingMonth(now);
@@ -56,10 +56,15 @@ export async function reserveBudget(env, service, maxMicro, now = new Date()) {
   const cap = config(env).capMicro;
   const holdId = crypto.randomUUID();
   const at = Date.now();
-  const [upd] = await db.batch([db.prepare(
-    'UPDATE monthly_cost SET reserved_micro = reserved_micro + ?, updated_at = ? ' +
-    'WHERE month = ? AND total_micro + reserved_micro + ? <= ?'
-  ).bind(maxMicro, at, month, maxMicro, cap), db.prepare(
+  const bypassCap = opts && opts.bypassCap === true;
+  const updStmt = bypassCap
+    ? db.prepare('UPDATE monthly_cost SET reserved_micro = reserved_micro + ?, updated_at = ? WHERE month = ?')
+        .bind(maxMicro, at, month)
+    : db.prepare(
+        'UPDATE monthly_cost SET reserved_micro = reserved_micro + ?, updated_at = ? ' +
+        'WHERE month = ? AND total_micro + reserved_micro + ? <= ?'
+      ).bind(maxMicro, at, month, maxMicro, cap);
+  const [upd] = await db.batch([updStmt, db.prepare(
     'INSERT INTO budget_hold (id, month, service, max_micro, status, created_at, updated_at) ' +
     "SELECT ?, ?, ?, ?, 'reserved', ?, ? WHERE changes() = 1"
   ).bind(holdId, month, service, maxMicro, at, at)]);
@@ -167,10 +172,11 @@ async function decrementDaily(db, accountId, kind, day) {
 
 /* 占用一个用户名额。返回 {source:'free'|'grant'|'none', ...}
  * 全程用条件 UPDATE 原子抢占，靠 changes 判断成败，不依赖读回值，并发安全。 */
-export async function reserveSlot(env, accountId, kind, now = new Date()) {
+export async function reserveSlot(env, accountId, kind, now = new Date(), opts = {}) {
   const db = env.DB;
   const day = beijingDay(now);
-  const freeDaily = config(env).freeDaily[kind];
+  const paidOnly = !!(opts && opts.paidOnly);
+  const freeDaily = paidOnly ? 0 : config(env).freeDaily[kind];
 
   if (freeDaily > 0) {
     await db.prepare(
@@ -183,10 +189,12 @@ export async function reserveSlot(env, accountId, kind, now = new Date()) {
     if (upd.meta.changes === 1) return { source: 'free', day, freeDaily };
   }
 
-  /* 同一句 SQL 选中并扣减：先用免费（source='free'），再用付费；同源内优先用即将到期的包。 */
+  /* 同一句 SQL 选中并扣减：先用免费（source='free'），再用付费；paidOnly 时仅扣付费包。 */
+  const sourceFilter = paidOnly ? "AND source = 'paid' " : '';
   const grant = await db.prepare(
     'UPDATE grants SET remaining = remaining - 1 WHERE id = (' +
     'SELECT id FROM grants WHERE account_id = ? AND kind = ? AND remaining > 0 ' +
+    sourceFilter +
     'AND (expires_at IS NULL OR expires_at > ?) ' +
     'ORDER BY (source = \'paid\'), (expires_at IS NULL), expires_at, id LIMIT 1) RETURNING id, source'
   ).bind(accountId, kind, now.getTime()).first();

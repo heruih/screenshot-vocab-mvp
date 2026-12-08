@@ -86,11 +86,13 @@ export async function claimDialogueReview(db, accountId, { id, fingerprint }) {
   return { error: row?.completed_at ? '这组答案已批改，反馈已过期，请重新开始这一练习' : '这组答案正在批改，请稍后重试' };
 }
 
-/* D1 batch 同一事务内先确定分配，再扣免费额度及最早到期的加练包。 */
-export async function reserveDialogueUnits(env, accountId, { id, count }, now = new Date()) {
+/* D1 batch 同一事务内先确定分配，再扣免费额度及最早到期的加练包（paidOnly 时只扣付费包）。 */
+export async function reserveDialogueUnits(env, accountId, { id, count }, now = new Date(), opts = {}) {
   const db = env.DB;
   const day = beijingDay(now);
-  const freeDaily = billingConfig(env).freeDaily.text;
+  const paidOnly = !!(opts && opts.paidOnly);
+  const freeDaily = paidOnly ? 0 : billingConfig(env).freeDaily.text;
+  const packFilter = paidOnly ? "AND source = 'paid'" : '';
   const [allocated] = await db.batch([
     db.prepare(`
       WITH free AS (
@@ -102,6 +104,7 @@ export async function reserveDialogueUnits(env, accountId, { id, count }, now = 
           ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
         ), 0) AS earlier
         FROM grants WHERE account_id = ? AND kind = 'text' AND remaining > 0
+          ${packFilter}
           AND (expires_at IS NULL OR expires_at > ?)
       ), plan AS (
         SELECT json_object('day', ?, 'free', MIN(available, ?), 'packs', json((

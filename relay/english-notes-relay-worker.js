@@ -90,13 +90,18 @@ function limitsFor(env, kind) {
 function ymd(d) {
   return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0');
 }
-function deviceIdOf(request) {
-  const v = request.headers.get('X-Device-Id') || '';
-  if (DEVICE_RE.test(v)) return v;
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+function ipHashOf(request) {
+  const ip = request.headers.get('CF-Connecting-IP') || '';
+  if (!ip) return '';
   let h = 0;
   for (let i = 0; i < ip.length; i++) h = ((h << 5) - h + ip.charCodeAt(i)) | 0;
-  return 'ip' + Math.abs(h).toString(36);
+  return Math.abs(h).toString(36);
+}
+function deviceIdOf(request) {
+  const v = request.headers.get('X-Device-Id') || '';
+  const iph = ipHashOf(request);
+  if (DEVICE_RE.test(v)) return iph ? (v + ':' + iph) : v;
+  return 'ip' + (iph || 'unknown');
 }
 async function meter(env, ctx, device, kind) {
   const lim = limitsFor(env, kind);
@@ -120,7 +125,7 @@ async function meter(env, ctx, device, kind) {
   ctx.waitUntil(kv.put(rlKey, String(rlRaw + 1), { expirationTtl: 120 }));
   ctx.waitUntil(kv.put(dayKey, JSON.stringify(dayRec), { expirationTtl: 60 * 60 * 48 }));
 
-  const enforce = String(env.ENFORCE_DAILY || '') === '1';
+  const enforce = String(env.ENFORCE_DAILY ?? '1') !== '0';
   return {
     blocked: enforce && dayRec.count > lim.daily,
     daily: dayRec.count, limit: lim.daily, perMinute: rlRaw + 1,
@@ -206,7 +211,7 @@ async function handleRequestCode(request, env, headers) {
   const input = await readJson(request);
   const email = normalizeEmail(input && input.email);
   if (!email) return jerr(400, '邮箱格式不正确', headers);
-  const result = await requestCode(env, email);
+  const result = await requestCode(env, email, ipHashOf(request));
   if (!result.ok) return jerr(result.status, result.message, headers);
   return jbody(200, { ok: true, simulate: !!result.simulate, devCode: result.devCode }, headers);
 }
@@ -277,7 +282,7 @@ async function handleTextEntitled(request, env, headers, ctx, isReview = false) 
   const account = await getSession(env, bearerToken(request));
   if (!account) return jerr(401, '请先登录', headers);
   if (account.status === 'disabled') return jerr(403, '账号已停用', headers);
-  if (account.status !== 'active' && !(isReview && account.status === 'pending')) {
+  if (account.status !== 'active' && account.status !== 'pending') {
     return jerr(403, '邮箱已验证，等待站方开通', headers);
   }
 
@@ -302,12 +307,35 @@ async function handleTextEntitled(request, env, headers, ctx, isReview = false) 
   }
 
   let budget, reservation;
+  let reviewReserved = false;
   let succeeded = false;
   try {
     const fixed = fixedSimMicro(env);
-    budget = await reserveBudget(env, 'text', fixed ?? maxDeepseekMicro(env, input));
+    const estMicro = fixed ?? maxDeepseekMicro(env, input);
+    budget = await reserveBudget(env, 'text', estMicro);
     if (!budget.ok) {
-      return jerr(402, '站方本月服务额度已封顶，下月自动恢复', headers);
+      /* 150 元封顶只限制免费赠送池与永久免费账号；已有付费加练包的用户不断服 */
+      if (!account.unlimited) {
+        if (review) {
+          if (await reserveDialogueUnits(env, account.id, review, new Date(), { paidOnly: true })) {
+            reviewReserved = true;
+            budget = await reserveBudget(env, 'text', estMicro, new Date(), { bypassCap: true });
+          }
+        } else {
+          const textBal = await getGrantBalance(env, account.id, 'text');
+          if (textBal.paidRemaining > 0) {
+            reservation = await reserveSlot(env, account.id, 'text_aux');
+            if (reservation.source !== 'none') {
+              budget = await reserveBudget(env, 'text', estMicro, new Date(), { bypassCap: true });
+            } else {
+              return jerr(429, '今日场景生成及其他 AI 文本操作已达到上限，已生成的场景仍可练习。', headers);
+            }
+          }
+        }
+      }
+      if (!budget.ok) {
+        return jerr(402, '站方本月服务额度已封顶，下月自动恢复', headers);
+      }
     }
 
     if (review) {
@@ -316,7 +344,7 @@ async function handleTextEntitled(request, env, headers, ctx, isReview = false) 
         await env.DB.prepare(
           "UPDATE dialogue_review_request SET allocation = '{\"source\":\"unlimited\"}' WHERE account_id = ? AND request_id = ? AND allocation IS NULL AND completed_at IS NULL"
         ).bind(account.id, review.id).run();
-      } else if (!await reserveDialogueUnits(env, account.id, review)) {
+      } else if (!reviewReserved && !await reserveDialogueUnits(env, account.id, review)) {
         await releaseBudget(env, budget);
         budget = null;
         return jerr(402, review.count === 1
@@ -325,7 +353,7 @@ async function handleTextEntitled(request, env, headers, ctx, isReview = false) 
       }
     } else if (account.unlimited) {
       reservation = { source: 'unlimited' };
-    } else {
+    } else if (!reservation) {
       reservation = await reserveSlot(env, account.id, 'text_aux');
       if (reservation.source === 'none') {
         await releaseBudget(env, budget);
@@ -533,15 +561,25 @@ async function handleTts(request, env, headers, ctx) {
   /* 字符计费按 UTF-8 字节保守预留，实际结算使用百炼报告的字符数。 */
   const fixedForMax = fixedSimMicro(env);
   const maxMicro = fixedForMax !== null ? fixedForMax : cosyvoiceMicro(env, new TextEncoder().encode(text).length);
-  const budget = await reserveBudget(env, 'tts', maxMicro);
-  if (!budget.ok) {
-    return jerr(402, '站方本月语音额度已封顶，已使用系统朗读', headers);
-  }
+  let budget = await reserveBudget(env, 'tts', maxMicro);
   let reservation;
+  if (!budget.ok) {
+    if (!unlimited) {
+      const paidSlot = await reserveSlot(env, account.id, 'tts', new Date(), { paidOnly: true });
+      if (paidSlot.source === 'grant') {
+        reservation = paidSlot;
+        budget = await reserveBudget(env, 'tts', maxMicro, new Date(), { bypassCap: true });
+      }
+    }
+    if (!budget.ok) {
+      if (reservation) await releaseSlot(env, account.id, 'tts', reservation);
+      return jerr(402, '站方本月语音额度已封顶，已使用系统朗读', headers);
+    }
+  }
   try {
     if (unlimited) {
       reservation = { source: 'unlimited' };
-    } else {
+    } else if (!reservation) {
       reservation = await reserveSlot(env, account.id, 'tts');
       if (reservation.source === 'none') {
         await releaseBudget(env, budget);
@@ -639,7 +677,7 @@ async function handleAdminGrant(request, env, headers) {
   if (!isAdmin(env, adminTokenOf(request))) return jerr(403, '管理员密钥无效', headers);
   const input = await readJson(request);
   const result = await grant(env, normalizeEmail(input && input.email), input.kind,
-    input.amount, input.note, input.expiresAt);
+    input.amount, input.note, input.expiresAt, input.source);
   if (!result.ok) return jerr(result.status, result.message, headers);
   return jbody(200, { ok: true }, headers);
 }
