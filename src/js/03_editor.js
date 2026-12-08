@@ -469,7 +469,7 @@ function renderSharedRecall(box,stats,modes,pct,f,card,w){
 const titleEl=$('#noteTitle'), bodyEl=$('#noteBody'), editorWrap=$('#editorWrap');
 function renderEditor(){
   const n=state.notes.find(x=>x.id===ui.note);
-  if(!n||ui.mode!=='edit'){ editorWrap.classList.add('hidden'); closeNoteOrganize(); resetEditorBar(); return; }
+  if(!n||ui.mode!=='edit'){ editorWrap.classList.add('hidden'); closeNoteOrganize(); const lp=$('#lookPop'); if(lp) lp.hidden=true; resetEditorBar(); return; }
   editorWrap.classList.remove('hidden');
   if(ui.lastNote!==ui.note){
     resetEditorBar();
@@ -483,6 +483,7 @@ function renderEditor(){
   updatePlaceholders();
   syncEdHint();
   syncEditorBar();
+  if(typeof placePill==='function') placePill();
   if(typeof updateNoteInboxBar==='function')updateNoteInboxBar();
 }
 function noteLinkedWords(noteId){

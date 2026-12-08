@@ -111,6 +111,7 @@
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
         <span class="hdr-inbox-n" id="hdrInboxN">0</span>
       </button>
+      <button class="hdr-btn comm-only" id="btnEditorMore" type="button" title="更多操作" aria-label="笔记更多操作">⋯</button>
     </div>
     <!-- 外观下拉：配色 + 字体，实时生效，不离开编辑页 -->
     <div id="lookPop" class="look-pop" role="dialog" aria-label="外观设置" hidden>
@@ -142,6 +143,12 @@
         <div class="note-organize-list" id="noteOrganizeWords"></div>
         <div class="note-organize-actions"><button class="btn" id="noteOrganizeWordsBtn" type="button">打开表达库</button><button class="btn primary" id="noteOrganizeFlashBtn" type="button">去今日复习</button></div>
       </div>
+    </div>
+    <div id="editorDock" class="comm-only" role="toolbar" aria-label="笔记工具栏">
+      <button class="edock-btn" type="button" data-edock="capture"><span class="edock-ico" aria-hidden="true">📷</span><span>收词</span></button>
+      <button class="edock-btn" type="button" data-edock="inbox"><span class="edock-ico" aria-hidden="true">📥</span><span>收图箱</span><span class="edock-badge zero" id="edockInboxN">0</span></button>
+      <button class="edock-btn" type="button" data-edock="organize"><span class="edock-ico" aria-hidden="true">✨</span><span>整理</span></button>
+      <button class="edock-btn" type="button" data-edock="look"><span class="edock-ico edock-aa" aria-hidden="true">Aa</span><span>外观</span></button>
     </div>
   </main>
 </div>

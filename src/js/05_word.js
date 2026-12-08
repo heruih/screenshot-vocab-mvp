@@ -7,8 +7,12 @@ let editorTextRange=null, editorSelectedText='', editorCaret=null, editorPanel='
 function scheduleCheck(){ clearTimeout(pillTimer); pillTimer=setTimeout(checkSelection,70); }
 function placePill(){
   const vv=window.visualViewport;
-  pill.style.setProperty('--ed-viewport-inset',vv?Math.max(0,innerHeight-vv.offsetTop-vv.height)+'px':'0px');
-  pill.style.setProperty('--ed-visible-height',(vv?.height||innerHeight)+'px');
+  const inset=vv?Math.max(0,innerHeight-vv.offsetTop-vv.height)+'px':'0px';
+  const vh=(vv?.height||innerHeight)+'px';
+  pill.style.setProperty('--ed-viewport-inset',inset);
+  pill.style.setProperty('--ed-visible-height',vh);
+  document.documentElement.style.setProperty('--ed-viewport-inset',inset);
+  document.documentElement.style.setProperty('--ed-visible-height',vh);
 }
 function editorBodyCaret(range){
   if(!range?.collapsed||!bodyEl.contains(range.startContainer))return null;
@@ -157,6 +161,7 @@ function initEditorBar(){
     syncEditorBar();
   });
   window.visualViewport?.addEventListener('scroll',placePill);
+  window.visualViewport?.addEventListener('resize',placePill);
   $('#edClearSelection').onclick=()=>{
     window.getSelection()?.removeAllRanges();
     clearEditorTextSelection();

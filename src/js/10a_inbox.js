@@ -235,11 +235,13 @@ function ocrInboxShowNote(noteId){
 }
 /* 更新顶栏收图箱角标：显示全部待处理截图数，永远存在（0 也显示） */
 function updateNoteInboxBar(){
-  const numEl=$('#hdrInboxN');
-  if(!numEl)return;
   const n=ocrInboxRead().length;
-  numEl.textContent=String(n);
-  numEl.classList.toggle('zero',n===0);
+  ['#hdrInboxN','#edockInboxN'].forEach(sel=>{
+    const el=$(sel);
+    if(!el)return;
+    el.textContent=String(n);
+    el.classList.toggle('zero',n===0);
+  });
 }
 /* 导入多文件前选择归属文件夹：返回 folderId；用户取消则 resolve(null) */
 function pickNoteForImport(guide){

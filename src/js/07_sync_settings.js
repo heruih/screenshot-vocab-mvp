@@ -1071,6 +1071,7 @@ function backupReminder(){
 /* ============ 编辑器外观下拉：配色 + 字体，实时切换，不离开页面 ============ */
 const LOOK_COLOR_LABEL={sky:'晴空蓝',mint:'薄荷绿',amber:'暖琥珀',lilac:'丁香紫',pearl:'珍珠白',capsule:'胶囊'};
 const LOOK_FONT_LABEL={system:'系统默认',serif:'衬线',rounded:'圆润',mono:'等宽'};
+let lookToggle=null;
 function initLookPop(){
   const pop=$('#lookPop'),btn=$('#btnLook'),colorBox=$('#lookColors'),fontBox=$('#fontChoices');
   colorBox.innerHTML=WORD_COLORS.map(c=>
@@ -1081,9 +1082,13 @@ function initLookPop(){
     fontBox.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===getFontChoice()));
     colorBox.querySelectorAll('.look-color').forEach(b=>b.classList.toggle('on',b.getAttribute('data-c')===cc));
   }
+  lookToggle=function(){
+    if(pop.hidden){ syncLook(); pop.hidden=false; }
+    else pop.hidden=true;
+  };
   btn.addEventListener('click',e=>{
     e.stopPropagation();
-    if(pop.hidden){ syncLook();pop.hidden=false; }else pop.hidden=true;
+    lookToggle();
   });
   pop.addEventListener('click',e=>e.stopPropagation());
   fontBox.addEventListener('click',e=>{
@@ -1095,8 +1100,30 @@ function initLookPop(){
     setWordColor(b.getAttribute('data-c'));syncLook();
   });
   document.addEventListener('pointerdown',e=>{
-    if(!pop.hidden&&!pop.contains(e.target)&&!btn.contains(e.target))pop.hidden=true;
+    if(!pop.hidden&&!pop.contains(e.target)&&!btn.contains(e.target)&&!e.target.closest('[data-edock="look"]'))pop.hidden=true;
   });
+}
+function openEditorMoreMenu(){
+  const n=state.notes.find(x=>x.id===ui.note);
+  if(!n) return;
+  const items=[{text:n.pinAt?'取消置顶':'置顶',act:()=>toggleNotePin(n.id)}];
+  if((state.folders||[]).length>1){
+    items.push({
+      text:'移动到文件夹',
+      act:()=>openRowMenu('移动到文件夹',state.folders.map(f=>({
+        text:f.name+(f.id===n.folderId?'（当前）':''),
+        act:()=>{
+          if(f.id===n.folderId) return;
+          n.folderId=f.id;n.updatedAt=Date.now();save();render();
+          toast('已移到「'+f.name+'」');
+        }
+      })).concat([{text:'取消',cancel:true}]))
+    });
+  }
+  items.push({text:'怎么做词卡演示',act:()=>$('#empowerDemoModal').classList.add('show')});
+  items.push({text:'删除笔记',danger:true,act:()=>confirmDeleteNote(n.id)});
+  items.push({text:'取消',cancel:true});
+  openRowMenu(n.title||'无标题',items);
 }
 function bindEvents(){
   try{ initLookPop(); }catch(e){ console.error('外观面板初始化失败',e); }
@@ -1443,6 +1470,20 @@ function bindEvents(){
   $('#btnBack').addEventListener('click',backToList);
   $('#btnHistUndo').addEventListener('click',histUndo);
   $('#btnNoteOrganize').addEventListener('click',openNoteOrganize);
+  const edMore=$('#btnEditorMore');
+  if(edMore) edMore.addEventListener('click',openEditorMoreMenu);
+  const edDock=$('#editorDock');
+  if(edDock){
+    edDock.addEventListener('click',e=>{
+      const b=e.target.closest('[data-edock]');
+      if(!b) return;
+      const k=b.dataset.edock;
+      if(k==='capture') openCaptureSheet();
+      else if(k==='inbox') ocrInboxShow(ui.note||null);
+      else if(k==='organize') openNoteOrganize();
+      else if(k==='look'){ e.stopPropagation(); if(typeof lookToggle==='function') lookToggle(); }
+    });
+  }
   $('#noteOrganizeClose').addEventListener('click',closeNoteOrganize);
   $('#noteOrganize').addEventListener('click',e=>{
     if(e.target.id==='noteOrganize'){ closeNoteOrganize(); return; }

@@ -2157,3 +2157,48 @@ body.commercial-shell .cloud-status{bottom:calc(74px + env(safe-area-inset-botto
 .butler-q{justify-content:flex-start;text-align:left;min-height:42px;font-size:13.5px}
 .butler-reply{padding:12px 13px;border-radius:12px;background:var(--accent-soft);color:var(--text);font-size:13.5px;line-height:1.6}
 .butler-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ============ 2B：编辑器统一底部 Dock、精简顶栏与选词栏互斥 ============ */
+body.commercial-shell #btnLook,
+body.commercial-shell #btnNoteOrganize,
+body.commercial-shell #btnInbox,
+body.commercial-shell #situBar{display:none !important}
+body.commercial-shell.mode-edit #tabbar{display:none !important}
+#editorDock{display:none}
+body.commercial-shell.mode-edit #editorDock{
+  display:flex;position:fixed;inset-inline:0;margin-inline:auto;
+  bottom:calc(var(--ed-viewport-inset,0px) + max(10px,env(safe-area-inset-bottom,0px)));
+  width:min(620px,calc(100% - 20px));z-index:92;
+  padding:6px;gap:6px;border-radius:16px;
+  background:var(--bar-bg);border:1px solid var(--sep);box-shadow:var(--shadow-lg);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+}
+body.commercial-shell.editor-bar-open #editorDock,
+body.commercial-shell.mv-bar #editorDock,
+body.commercial-shell.undo-bar #editorDock{display:none !important}
+.edock-btn{
+  flex:1;position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;min-height:46px;padding:4px 6px;border-radius:11px;font-size:11.5px;font-weight:600;
+  color:var(--text2);background:transparent;touch-action:manipulation;
+}
+.edock-btn:active{transform:scale(.97);background:var(--active-soft)}
+.edock-ico{font-size:16px;line-height:1.1}
+.edock-aa{font-size:15px;font-weight:800;letter-spacing:-.4px;color:var(--accent-fg)}
+.edock-badge{
+  position:absolute;top:4px;right:calc(50% - 20px);min-width:17px;height:17px;padding:0 4px;
+  border-radius:9px;background:var(--accent);color:#fff;font-size:10.5px;font-weight:700;
+  line-height:17px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+}
+.edock-badge.zero{background:var(--s4);color:var(--text3)}
+body.commercial-shell #lookPop{
+  position:fixed;left:50%;transform:translateX(-50%);right:auto;top:auto;
+  bottom:calc(var(--ed-viewport-inset,0px) + max(76px,env(safe-area-inset-bottom,0px) + 70px));
+  width:min(360px,calc(100% - 24px));z-index:96;
+}
+body.commercial-shell #empowerPill{width:min(620px,calc(100% - 20px))}
+body.commercial-shell #empowerPill #edEmpower{background:var(--accent);color:#fff}
+body.commercial-shell #empowerPill #edEmpower[aria-expanded="true"]{
+  background:var(--accent);color:#fff;box-shadow:0 0 0 2px var(--accent-soft);
+}
+body.commercial-shell.mode-edit #editorWrap{padding-bottom:130px}
+body.commercial-shell.mode-edit.editor-bar-open #editorWrap{padding-bottom:220px}
