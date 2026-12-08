@@ -601,12 +601,15 @@
         </select>
         <button class="btn" id="stSpeechPreviewListen" type="button" style="margin-top:8px">试听所选声音</button>
       </div>
-      <div class="media-card">
-        <div class="media-card-head"><b>豆包真人发音</b><span class="media-badge">推荐接 · 可选</span></div>
-        <p class="media-pros">利：真人女声更自然，可挑温柔音色，跟读体验好。</p>
-        <p class="media-cons">弊：要单独配 Key 和音色 ID，可能产生少量费用；不填用手机自带免费朗读，零配置但偏机械。</p>
-        <div id="stTtsMount"></div>
-      </div>
+      <details class="st-adv-details" id="stAdvVoiceDetails">
+        <summary>高级选项：配置我自己的豆包语音 Key（选填）</summary>
+        <div class="media-card" style="margin-top:8px">
+          <div class="media-card-head"><b>豆包真人发音</b><span class="media-badge">推荐接 · 可选</span></div>
+          <p class="media-pros">利：真人女声更自然，可挑温柔音色，跟读体验好。</p>
+          <p class="media-cons">弊：要单独配 Key 和音色 ID，可能产生少量费用；不填用手机自带免费朗读，零配置但偏机械。</p>
+          <div id="stTtsMount"></div>
+        </div>
+      </details>
         </div>
       </section>
       <section class="st-group" id="stgLook">
@@ -708,8 +711,7 @@
         <b>免费额度：</b>AI 对话每天免费批改 10 句。生成场景不扣句数，已有加练包可继续批改。<br>
         <b>配图：</b>自动完成，抽象词先转成具体画面再找真实照片，不使用你的密钥；也可以随时忽略配图、只用截图。<br>
         <b>数据：</b>你的笔记和表达保存在本机浏览器，可随时用「完整备份/安全迁移」导出，清缓存前记得先备份。<br>
-        <b>朗读：</b>优先用站方真人语音，万一失败自动回退到手机系统朗读，不影响继续使用。<br>
-        <b>朗读：</b>默认用自配的豆包语音 Key 或免费系统朗读。站方语音包由管理员另行发放，发放后可在「发音与配图」选择。
+        <b>朗读：</b>默认优先使用已开通的站方语音包，未开通或用完时自动回退手机免费系统朗读；也可在高级选项中配置自己的豆包语音 Key。
       </div>
     </div>
     <div class="st-actions">

@@ -510,9 +510,17 @@ function aInit(){
   ['stTtsKey','stTtsSpeaker','stTtsRelay','stTtsRate','stTtsPitch'].forEach(id=>$('#'+id).addEventListener('input',()=>{const el=$('#'+id);volcTtsSave({apiKey:$('#stTtsKey').value.trim(),speaker:$('#stTtsSpeaker').value.trim(),relayUrl:$('#stTtsRelay').value.trim(),speechRate:Number($('#stTtsRate').value)||0,pitchRate:Number($('#stTtsPitch').value)||0});ttsRefreshSettings();}));
   $('#stTtsTest').addEventListener('click',ttsTest);
   const dataButton=document.createElement('button');dataButton.className='btn';dataButton.textContent='完整备份／安全迁移';dataButton.onclick=aOpenBackup;$('#settingsModal .st-body').prepend(dataButton);
+  const isCommercial=!!(window.APP_CONFIG&&window.APP_CONFIG.product==='commercial');
+  if(isCommercial){
+    route.hidden=true;
+    const cgField=$('#chatgptRouteField');if(cgField)cgField.hidden=true;
+    const advVoice=$('#stAdvVoiceDetails');if(advVoice)advVoice.open=false;
+  }
   const syncBody=$('#stgSync .st-g-body');if(syncBody){const note=document.createElement('p');note.className='a-note';note.textContent='A 版默认暂停旧同步的自动上传与启动合并，以保留本机内容。完整备份覆盖截图、写作和学习记录；旧同步码仅搬运部分主数据，不是完整备份。';syncBody.prepend(note);}
   $('#stgSync').hidden=true;/* 2026-11-08 恢复：单词配图入口重新显示，Pixabay 实测可达（不需要节点） */
-  const legacyNotes=$$('#settingsModal .st-note');legacyNotes.forEach(el=>{ if(el.closest('#stgPersona'))return; el.textContent='A 版默认使用 ChatGPT 往返；自动模式仅使用 OpenAI 官方 API，单独计费。原有同步配置保留，但新版不自动上传或合并。跨设备请使用完整备份。';});
+  if(!isCommercial){
+    const legacyNotes=$$('#settingsModal .st-note');legacyNotes.forEach(el=>{ if(el.closest('#stgPersona'))return; el.textContent='A 版默认使用 ChatGPT 往返；自动模式仅使用 OpenAI 官方 API，单独计费。原有同步配置保留，但新版不自动上传或合并。跨设备请使用完整备份。';});
+  }
   /* 帮助文字以 index.html 静态 .st-help 为准（商业化新口径：登录即用、免费额度、自动配图、数据备份），不再用旧文案覆盖 */
   $('#stModel').placeholder='填写你在 OpenAI API 中可用的模型名称';
   aRefreshSettings();

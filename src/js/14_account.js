@@ -258,8 +258,6 @@ function accountRenderGroup() {
       '<p class="a-note">' + textBalance + '</p>' +
       '<p class="a-note">' + voiceBalance + '</p>' +
       '<p class="a-note">当前朗读方式：' + (typeof currentReadingMethodLabel === 'function' ? currentReadingMethodLabel() : '系统朗读') + '</p></div>' +
-    '<div class="st-field"><label>本月站方成本（100 元提醒 / 150 元封顶）</label>' +
-      '<p class="a-note">已累计 ¥' + yuan(M.totalMicro) + '，跨月自动重置。</p></div>' +
     '<button class="btn" id="stAccountRefresh" type="button">刷新状态</button>' +
     '<button class="btn" id="stAccountLogout" type="button">退出登录</button>';
 

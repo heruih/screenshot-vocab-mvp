@@ -49,8 +49,7 @@ const modules = [
   '10d_drawer.js',
   '10e_dialogue.js',
   '10f_learning.js',
-  '10g_cloud.js',
-  '10h_seed.js',
+  ...(product === 'personal' ? ['10g_cloud.js', '10h_seed.js'] : []),
   '10i_persona.js',
   '10j_errorcause.js',
   '10k_text_relay.js',
@@ -68,16 +67,20 @@ if (!template.includes('__EN_STYLE__') || !template.includes('__EN_SCRIPT__')) {
 }
 
 function buildPagesScript(sourceScript) {
-  const lines = sourceScript.split(/\r?\n/);
-  const offlineLine = lines.findIndex(line => line.startsWith('const OFFLINE_FILE_MODE='));
-  const seedPrefix = '  try{if(!localStorage.getItem(LS_KEY))localStorage.setItem(LS_KEY,JSON.stringify({';
-  const seeds = lines.filter(line => line.startsWith(seedPrefix));
-  if (offlineLine < 1 || !lines[offlineLine - 1].startsWith('/* Offline file mode:') ||
-      lines[offlineLine + 1] !== 'if(OFFLINE_FILE_MODE){' || seeds.length !== 1 || lines[offlineLine + 2] !== seeds[0]) {
-    throw new Error('Pages build could not isolate the local initialization data');
+  let out = sourceScript;
+  if (product === 'personal') {
+    const lines = sourceScript.split(/\r?\n/);
+    const offlineLine = lines.findIndex(line => line.startsWith('const OFFLINE_FILE_MODE='));
+    const seedPrefix = '  try{if(!localStorage.getItem(LS_KEY))localStorage.setItem(LS_KEY,JSON.stringify({';
+    const seeds = lines.filter(line => line.startsWith(seedPrefix));
+    if (offlineLine < 1 || !lines[offlineLine - 1].startsWith('/* Offline file mode:') ||
+        lines[offlineLine + 1] !== 'if(OFFLINE_FILE_MODE){' || seeds.length !== 1 || lines[offlineLine + 2] !== seeds[0]) {
+      throw new Error('Pages build could not isolate the local initialization data');
+    }
+    lines.splice(offlineLine - 1, 4, 'const OFFLINE_FILE_MODE=true;', 'if(OFFLINE_FILE_MODE){');
+    out = lines.join('\n');
   }
-  lines.splice(offlineLine - 1, 4, 'const OFFLINE_FILE_MODE=true;', 'if(OFFLINE_FILE_MODE){');
-  return lines.join('\n')
+  return out
     .replace(/  const f=\{id:'f_welcome'[\s\S]*?  return \{folders:/, '  return {folders:')
     .replace("document.title='英语学习笔记 · 离线文件版'", `document.title='${title} · 在线版'`)
     .replace('<b>离线文件：</b>表达、笔记、复习和编辑保存在当前手机浏览器。', '<b>在线网页：</b>表达、笔记、复习和编辑保存在当前浏览器。AI 功能可联网请求。')

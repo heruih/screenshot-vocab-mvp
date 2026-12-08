@@ -207,6 +207,7 @@ renderToday=function(){
         (organizeN?'<button class="th-btn" type="button" id="thOrganize">去整理</button>':'')+
       '</div>'+
     '</div>';
+  const isCommercial=!!(window.APP_CONFIG&&window.APP_CONFIG.product==='commercial');
   box.innerHTML=
     (firstOwnOffered()?'<div class="a-callout"><button class="btn primary" type="button" id="firstOwnStart">'+(firstOwnDraft&&!firstOwnDraft.review?'继续写一句':'用我的截图')+'</button></div>':'')+
     todayHero+
@@ -221,9 +222,8 @@ renderToday=function(){
     batchEntry+
     '<div class="a-tools"><button class="btn" id="aTodayWords">按日期回看</button><button class="btn" id="aTodayWrite">每周写一段</button><button class="btn" id="aTodayFavorites">收藏对话</button><button class="btn" id="aTodayNew">手动添加</button><button class="btn" id="aTodayBackup">完整备份／迁移</button></div>'+
     '<p class="a-note">普通日参考：视频与模仿 20 分钟 → 整理 8 分钟 → 回想 5 分钟 → 输出 7 分钟。每周 2 次情景练习、1 次写作，可替换当天部分任务。无需清空全部队列。</p>'+
-    '<p class="a-note">AI：'+(aRoute()==='chatgpt'?'ChatGPT 往返模式；套餐和模型由 ChatGPT 账号决定。':'OpenAI API 模式；独立计费。')+' 新地址不会自动读取手机旧地址的数据。</p>'+
-    (aRead(A_TASK_KEY,null)?'<div class="a-tools"><button class="btn" id="aResumeGpt">继续未完成的 ChatGPT 练习</button></div>':'')+
-    (!state.words.length?'<div class="a-callout"><h3>先迁入手机旧词条</h3><p>在手机同一个浏览器打开旧站 → 设置 → 导出备份；回到这里点“完整备份／迁移”导入。旧站内容保留。</p><a class="btn" href="https://english-notes-82796.app.workbuddy.host/?sharecode=EIO75LBUTA" target="_blank" rel="noopener">打开你的旧站</a></div>':'');
+    (isCommercial?'':'<p class="a-note">AI：'+(aRoute()==='chatgpt'?'ChatGPT 往返模式；套餐和模型由 ChatGPT 账号决定。':'OpenAI API 模式；独立计费。')+' 新地址不会自动读取手机旧地址的数据。</p>')+
+    (aRead(A_TASK_KEY,null)?'<div class="a-tools"><button class="btn" id="aResumeGpt">继续未完成的 ChatGPT 练习</button></div>':'');
   box.querySelectorAll('[data-hq]').forEach(b=>b.onclick=()=>{
     const g=b.dataset.hq;
     if(g==='recall')aStartRecall();

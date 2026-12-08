@@ -21,7 +21,8 @@ function personaGet(){
   personaCache=(v===PERSONA_EXAM)?PERSONA_EXAM:(v===PERSONA_FREE)?PERSONA_FREE:null;
   return personaCache;
 }
-function personaIsExam(){ return personaGet()===PERSONA_EXAM; }
+function personaIsCommercial(){ return !!(window.APP_CONFIG&&window.APP_CONFIG.product==='commercial'); }
+function personaIsExam(){ return !personaIsCommercial()&&personaGet()===PERSONA_EXAM; }
 function personaSet(v){
   const val=(v===PERSONA_EXAM)?PERSONA_EXAM:PERSONA_FREE;
   personaCache=val;
@@ -41,6 +42,7 @@ function closePersona(){ $('#personaModal').classList.remove('show'); }
 /* 首次启动：全新用户且没选过才自动弹，且只自动弹这一次；老用户升级不打扰，只在设置里可见 */
 function personaMaybeShow(){
   try{
+    if(personaIsCommercial())return;   /* 商业版暂不弹未接入考纲的假备考分流卡 */
     if(personaGet()!==null)return;     /* 已明确选择，不再弹 */
     if(personaWasSeen())return;        /* 已自动弹过一次（即便没点选项），不再打扰 */
     if(!personaIsFresh())return;       /* 老用户不打扰 */
@@ -50,6 +52,8 @@ function personaMaybeShow(){
 }
 /* 同步设置页摘要与选中态 */
 function personaSyncUI(){
+  const grp=$('#stgPersona');
+  if(grp)grp.hidden=personaIsCommercial();
   const cur=personaGet()||PERSONA_FREE;
   const sum=$('#stgSumPersona');
   if(sum)sum.textContent=cur===PERSONA_EXAM?'我在备考':'自由学习';

@@ -2,7 +2,7 @@
 state=migrate(load());
 try{accountInit();}catch(e){console.error('账号模块初始化失败',e);}
 try{aInit();}catch(e){console.error('学习模块初始化失败',e);}
-try{bInit();}catch(e){console.error('同步模块初始化失败',e);}
+try{if(typeof bInit==='function')bInit();}catch(e){console.error('同步模块初始化失败',e);}
 try{aiDialogueHistoryMigrate();}catch(e){}
 /* 截图/收件箱迁移到 IndexedDB（异步加载，不阻塞首屏；未就绪时同步兜底读 localStorage） */
 try{ shotsInit(); }catch(e){}

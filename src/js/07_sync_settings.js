@@ -669,11 +669,15 @@ function importData(file){
   fr.readAsText(file);
 }
 function clearSettings(){
-  showConfirm({title:'清除 AI 配置？',msg:'清除后，赋能将改用免费词典查询。',okText:'清除',danger:true,onOk(){
+  showConfirm({title:'清除 AI 配置？',msg:'清除后，将不再使用自配的文本、图片和语音 Key。',okText:'清除',danger:true,onOk(){
     state.settings={baseUrl:'',apiKey:'',model:'',tone:'friend',theme:state.settings.theme||'midnight',fs:state.settings.fs||'m'}; save();
     try{localStorage.removeItem('en-ai-image-v1');}catch(_){ }
+    try{localStorage.removeItem('en-ai-providers-v1');}catch(_){ }
+    try{localStorage.removeItem('en-tts-v1');}catch(_){ }
     $('#stBase').value=''; $('#stKey').value=''; $('#stModel').value=''; $('#stTone').value='friend';
     try{ syncProviderCards(); }catch(_){}
+    try{ if(typeof aRefreshSettings==='function') aRefreshSettings(); }catch(_){}
+    try{ if(typeof ttsRefreshSettings==='function') ttsRefreshSettings(); }catch(_){}
     $('#settingsModal').classList.remove('show');
     toast('已清除配置');
   }});

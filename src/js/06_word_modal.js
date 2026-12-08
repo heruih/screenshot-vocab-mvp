@@ -490,7 +490,8 @@ async function wmIllusLoad(term){
   if(!rec.relayFailAt||Date.now()-rec.relayFailAt>WM_IMG_FAIL){
     wmIllusSkeleton();
     try{
-      const r=await imgRelayFetch(t,w.definition||'');
+      const curW=(state.words||[]).find(x=>String(x.term||'').trim().toLowerCase()===t.toLowerCase());
+      const r=await imgRelayFetch(t,(curW&&curW.definition)||'');
       if(my!==imgSeq)return;
       if(r&&Array.isArray(r.candidates)&&r.candidates.length){
         const rec2={local:false,cands:r.candidates.slice(0,6),idx:0,prov:r.source};

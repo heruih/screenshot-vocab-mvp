@@ -217,7 +217,35 @@ function aImageStatsFromStorage(storage){
 }
 /* 登录凭证（含会话 token、邮箱）永不进备份，导出时一律剔除 */
 const SENSITIVE_BACKUP_KEYS=['english-notes-account-v1'];
-function aBackupKeys(){const out={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('english-notes-')&&k!==CLIPBOARD_KEY&&!SENSITIVE_BACKUP_KEYS.includes(k))out[k]=localStorage.getItem(k);}return out;}
+const BACKUP_COMMERCIAL_PREFS=['en-tts-playback-speed-v1','en-tts-preview-source-v1','en-tts-commercial-source-v1'];
+function aBackupKeys(){
+  const out={};
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k&&(k.startsWith('english-notes-')||BACKUP_COMMERCIAL_PREFS.includes(k))&&k!==CLIPBOARD_KEY&&!SENSITIVE_BACKUP_KEYS.includes(k)){
+      out[k]=localStorage.getItem(k);
+    }
+  }
+  return out;
+}
+function aSanitizeMainStateJson(raw){
+  try{
+    const obj=JSON.parse(raw);
+    if(obj&&typeof obj==='object'){
+      if(obj.settings&&typeof obj.settings==='object'){
+        delete obj.settings.apiKey;
+        delete obj.settings.pexelsKey;
+        delete obj.settings.pixabayKey;
+      }
+      if(obj.meta&&obj.meta.sync&&typeof obj.meta.sync==='object'){
+        delete obj.meta.sync.ghToken;
+        delete obj.meta.sync.pass;
+      }
+      return JSON.stringify(obj);
+    }
+  }catch(_){}
+  return raw;
+}
 /* 落地配图备份 key：存 {单词小写: dataURL}，独立 key，不与旧缓存冲突 */
 const WM_IMG_BLOB_KEY='english-notes-wmimg-blob-v1';
 /* 把 images store 的 Blob 全部转 dataURL，组装成备份对象 */
@@ -242,6 +270,7 @@ async function imgBlobToBackup(){
 async function aBackupObject(){
   const image=aImageCacheStats(wmImgAll(),state.words);
   const storage=aBackupKeys();
+  if(typeof storage[LS_KEY]==='string') storage[LS_KEY]=aSanitizeMainStateJson(storage[LS_KEY]);
   /* 截图/收件箱已迁到 IDB，导出时用内存里的最新数据覆盖，避免漏掉新图 */
   if(shotReady) storage[SHOTS_KEY]=JSON.stringify(shotCache);
   if(inboxReady) storage[SHOT_INBOX_KEY]=JSON.stringify(inboxCache);
@@ -258,12 +287,46 @@ function aMergeArray(local,remote,kind){
   const terms=new Set(kind==='words'?local.map(x=>String(x.term||'').trim().toLowerCase()):[]);
   remote.forEach(x=>{if(!x||typeof x!=='object'||!x.id||ids.has(x.id))return;const term=String(x.term||'').trim().toLowerCase();if(kind==='words'&&terms.has(term))return;result.push(x);ids.add(x.id);if(kind==='words')terms.add(term);});return result;
 }
+function aMergeGrave(local,remote){
+  const map=new Map();
+  [...(local||[]),...(remote||[])].forEach(g=>{
+    if(!g||typeof g!=='object'||!g.id)return;
+    const k=String(g.t||'')+':'+String(g.id);
+    const prev=map.get(k);
+    if(!prev||(Number(g.at)||0)>(Number(prev.at)||0)) map.set(k,{id:g.id,t:g.t||'',at:Number(g.at)||0});
+  });
+  return [...map.values()].sort((a,b)=>(a.at||0)-(b.at||0)).slice(-800);
+}
 function aMergeState(local,remote){
   if(!remote||!Array.isArray(remote.words)||!Array.isArray(remote.notes))throw new Error('备份缺少表达或笔记');
   if(remote.words.some(w=>!w||typeof w.id!=='string'||typeof w.term!=='string'))throw new Error('表达格式不完整');
   const out=Object.assign({},remote,local);
-  ['words','notes','folders','aiLog','grave'].forEach(k=>out[k]=aMergeArray(local[k]||[],remote[k]||[],k));
-  if(!(local.words||[]).length&&!(local.notes||[]).length){if(!(local.settings&&local.settings.apiKey)&&remote.settings)out.settings=remote.settings;if(remote.meta)out.meta=remote.meta;}
+  const grave=aMergeGrave(local.grave||[],remote.grave||[]);
+  const graveMap=new Map(grave.map(g=>[String(g.t||'')+':'+String(g.id),Number(g.at)||0]));
+  const alive=(arr,t)=>arr.filter(item=>{
+    if(!item||!item.id)return false;
+    const ga=graveMap.get(t+':'+item.id);
+    if(ga===undefined)return true;
+    const ts=Number(item.updatedAt)||Number(item.createdAt)||0;
+    return ts>ga;
+  });
+  out.grave=grave;
+  out.words=alive(aMergeArray(local.words||[],remote.words||[],'words'),'w');
+  out.notes=alive(aMergeArray(local.notes||[],remote.notes||[],'notes'),'n');
+  out.folders=alive(aMergeArray(local.folders||[],remote.folders||[],'folders'),'f');
+  out.aiLog=aMergeArray(local.aiLog||[],remote.aiLog||[],'aiLog');
+  if(!(local.words||[]).length&&!(local.notes||[]).length){
+    if(!(local.settings&&local.settings.apiKey)&&remote.settings){
+      const safeSet=Object.assign({},remote.settings);
+      delete safeSet.apiKey; delete safeSet.pexelsKey; delete safeSet.pixabayKey;
+      out.settings=safeSet;
+    }
+    if(remote.meta){
+      const safeMeta=JSON.parse(JSON.stringify(remote.meta));
+      if(safeMeta.sync){ delete safeMeta.sync.ghToken; delete safeMeta.sync.pass; }
+      out.meta=safeMeta;
+    }
+  }
   out.tagList=[...new Set([...(local.tagList||[]),...(remote.tagList||[])])];return out;
 }
 /* 标亮记录没有 id，不能走"按 id 去重"的通用路径；按它的自然键（词条+例句序号+原文+起止词）合并 */
@@ -309,39 +372,52 @@ function aPrepareImport(pack){
   const base=existing?JSON.parse(existing):{words:[],notes:[],folders:[],aiLog:[],grave:[],tagList:[]};
   const incoming=JSON.parse(storage[LS_KEY]);
   const merged=aMergeState(base,incoming),plan={[LS_KEY]:JSON.stringify(merged)};
-  Object.keys(storage).forEach(k=>{if(k===LS_KEY||!k.startsWith('english-notes-')||typeof storage[k]!=='string'||SENSITIVE_BACKUP_KEYS.includes(k))return;plan[k]=aMergeExtra(k,localStorage.getItem(k),storage[k]);});
-  /* 收件箱 key 不以 english-notes- 开头，单独合并 */
-  if(typeof storage[SHOT_INBOX_KEY]==='string') plan[SHOT_INBOX_KEY]=aMergeExtra(SHOT_INBOX_KEY,localStorage.getItem(SHOT_INBOX_KEY),storage[SHOT_INBOX_KEY]);
-  /* 落地配图不进 LS：取出原始 dataURL 包，从 plan 移除，稍后由 syncImportedBlobs 转 Blob 存 IDB */
-  let imageBlobRaw=null;
-  if(typeof storage[WM_IMG_BLOB_KEY]==='string'){
-    imageBlobRaw=storage[WM_IMG_BLOB_KEY];
-    delete plan[WM_IMG_BLOB_KEY];
-  }
-  return {plan,merged,added:merged.words.length-(base.words||[]).length,imageStats:aImageStatsFromStorage(storage),imageBlobRaw};
+  Object.keys(storage).forEach(k=>{
+    if(k===LS_KEY||k===SHOTS_KEY||k===SHOT_INBOX_KEY||k===WM_IMG_BLOB_KEY||typeof storage[k]!=='string'||SENSITIVE_BACKUP_KEYS.includes(k))return;
+    if(!k.startsWith('english-notes-')&&!BACKUP_COMMERCIAL_PREFS.includes(k))return;
+    plan[k]=aMergeExtra(k,localStorage.getItem(k),storage[k]);
+  });
+  /* 大对象（截图/收件箱/落地配图）不经过 localStorage，直接由 syncImportedBlobs 合并写入 IDB（IDB 不可用再回退 LS） */
+  const shotsRaw=typeof storage[SHOTS_KEY]==='string'?storage[SHOTS_KEY]:null;
+  const inboxRaw=typeof storage[SHOT_INBOX_KEY]==='string'?storage[SHOT_INBOX_KEY]:null;
+  const imageBlobRaw=typeof storage[WM_IMG_BLOB_KEY]==='string'?storage[WM_IMG_BLOB_KEY]:null;
+  return {plan,merged,added:merged.words.length-(base.words||[]).length,imageStats:aImageStatsFromStorage(storage),shotsRaw,inboxRaw,imageBlobRaw};
 }
-function aCommitImport(prepared){
+async function aCommitImport(prepared){
   const before={};Object.keys(prepared.plan).forEach(k=>before[k]=localStorage.getItem(k));
   try{Object.keys(prepared.plan).forEach(k=>localStorage.setItem(k,prepared.plan[k]));}
   catch(e){Object.keys(before).forEach(k=>{if(before[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,before[k]);});throw new Error('空间不足，导入已撤回，请先备份并释放空间');}
-  state=migrate(prepared.merged);aData=aRead(A_KEY,{words:{},attempts:[]});ui.mode='today';ui.note=null;ui.wordDate='';applyTheme();render();
-  syncImportedBlobs(prepared);
+  state=migrate(prepared.merged);aData=aRead(A_KEY,{words:{},attempts:[]});ui.mode='today';ui.note=null;ui.wordDate='';applyTheme();
+  await syncImportedBlobs(prepared);
+  render();
   const image=aImageCacheStats(wmImgAll(),state.words);
   $('#aBackupStatus').textContent='已补充 '+prepared.added+' 个表达；备份带来 '+(prepared.imageStats?prepared.imageStats.records:0)+' 条配图记录。当前共 '+state.words.length+' 个表达、'+shotsTotal(shotsAll())+' 张截图、'+image.records+' 条配图记录，已确认 '+image.confirmedWords+' 条。';
 }
-/* 导入后把合并的截图/收件箱同步到 IDB，并刷新内存缓存（IDB 不可用时它们已在 localStorage） */
+/* 导入后把合并的截图/收件箱同步到 IDB（与本机已有截图合并而非覆盖），并刷新内存缓存 */
 async function syncImportedBlobs(prepared){
   try{
     await shotsInit(); await inboxInit();
-    if(typeof prepared.plan[SHOTS_KEY]==='string'){
-      const shots=JSON.parse(prepared.plan[SHOTS_KEY]);
-      if(shotUseIdb){ shotCache=shots; await idbSet(IDB_STORE_SHOTS,'all',shots); }
+    if(prepared.shotsRaw){
+      try{
+        const curRaw=JSON.stringify(shotsAll());
+        const mergedShots=JSON.parse(aMergeExtra(SHOTS_KEY,curRaw,prepared.shotsRaw));
+        shotsFlush(mergedShots);
+        if(shotUseIdb) await idbSet(IDB_STORE_SHOTS,'all',mergedShots).catch(()=>{});
+      }catch(_){}
     }
-    if(typeof prepared.plan[SHOT_INBOX_KEY]==='string'){
-      const inbox=JSON.parse(prepared.plan[SHOT_INBOX_KEY]);
-      if(inboxUseIdb){
-        for(const item of inbox){ await inboxPutItem(item); }
-      }
+    if(prepared.inboxRaw){
+      try{
+        const incomingInbox=JSON.parse(prepared.inboxRaw);
+        if(Array.isArray(incomingInbox)){
+          const existIds=new Set(ocrInboxRead().map(x=>x&&x.id).filter(Boolean));
+          for(const item of incomingInbox){
+            if(item&&item.id&&!existIds.has(item.id)){
+              await inboxPutItem(item);
+              existIds.add(item.id);
+            }
+          }
+        }
+      }catch(_){}
     }
     /* 落地配图：dataURL -> Blob，逐个存 IDB images store；本机已有的不覆盖 */
     if(prepared.imageBlobRaw){
@@ -360,7 +436,7 @@ async function syncImportedBlobs(prepared){
   }catch(e){ console.error('导入截图同步失败',e); }
 }
 function aImportFile(file){
-  if(!file)return;const fr=new FileReader();fr.onload=()=>{try{const p=aPrepareImport(JSON.parse(fr.result)),img=p.imageStats||{};showConfirm({title:'补充导入备份？',msg:'将补充 '+p.added+' 个表达，并带来 '+(img.records||0)+' 条配图记录，其中已确认 '+(img.confirmedWords||0)+' 条。同 ID／同表达的本机内容不覆盖。',okText:'补充导入',onOk(){try{aCommitImport(p);}catch(e){toast(e.message,'warn');}}});}catch(e){toast('导入失败：'+e.message,'warn');}};fr.readAsText(file);
+  if(!file)return;const fr=new FileReader();fr.onload=()=>{try{const p=aPrepareImport(JSON.parse(fr.result)),img=p.imageStats||{};showConfirm({title:'补充导入备份？',msg:'将补充 '+p.added+' 个表达，并带来 '+(img.records||0)+' 条配图记录，其中已确认 '+(img.confirmedWords||0)+' 条。同 ID／同表达的本机内容不覆盖。',okText:'补充导入',onOk(){aCommitImport(p).catch(e=>toast(e.message,'warn'));}});}catch(e){toast('导入失败：'+e.message,'warn');}};fr.readAsText(file);
 }
 function aOpenBackup(){const image=aImageCacheStats(wmImgAll(),state.words);$('#aBackupStatus').textContent='当前设备：'+state.words.length+' 个表达，'+shotsTotal(shotsAll())+' 张截图，'+image.records+' 条配图记录，已确认 '+image.confirmedWords+' 条，缺少 '+image.missingWords+' 个词条。';$('#aBackup').classList.add('show');}
 function aOpenWords(filter,date){ui.mode='words';ui.wordFilter=filter||'all';ui.wordDate=date||'';ui.sel=[];ui.selMode=false;render();}

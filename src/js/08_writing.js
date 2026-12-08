@@ -173,16 +173,22 @@ function writeSubmit(){
 }
 function writeSaveNote(){
   const folderId=(ui.folder&&ui.folder!=='all')?ui.folder:((state.folders&&state.folders[0])?state.folders[0].id:'');
+  const rev=writeState.review||{};
+  const issues=(rev.issues||[]).filter(x=>x&&x.en);
+  const issueHtml=issues.map(x=>'<div>• '+esc(x.en)+' → <b>'+esc(x.fix||'')+'</b>'+(x.note?'（'+esc(x.note)+'）':'')+'</div>').join('');
+  const reviewHtml=(rev.summary?'<div><b>改写思路：</b>'+esc(String(rev.summary))+'</div>':'')
+    +issueHtml
+    +(rev.comment?'<div>'+esc(String(rev.comment))+'</div>':'');
   const n={id:uid(),folderId:folderId,title:'写作 · '+(writeState.topic||'自由写作'),
     content:'<div><b>题目：</b>'+esc(writeState.topic||'')+'</div>'+
       '<div><b>要求：</b>'+esc(writeState.promptCn||'')+'</div><div><br></div>'+
       '<div class="nh">我的作文</div><div>'+esc(writeState.attempt||'').replace(/\n/g,'</div><div>')+'</div><div><br></div>'+
-      '<div class="nh">AI 批改</div><div>'+esc((writeState.review&&writeState.review.comment)||'')+'</div>'+
-      (writeState.review&&writeState.review.standard?'<div><b>范文：</b>'+esc(writeState.review.standard).replace(/\n/g,'</div><div>')+'</div>':''),
+      '<div class="nh">AI 批改</div>'+(reviewHtml||'<div>暂无批改详情</div>')+
+      (rev.standard?'<div><b>范文：</b>'+esc(rev.standard).replace(/\n/g,'</div><div>')+'</div>':''),
     createdAt:Date.now(),updatedAt:Date.now()};
   state.notes.unshift(n);
   save();
-  writeLogAdd({id:uid(),createdAt:Date.now(),words:(writeState.words||[]).map(w=>w.term),topic:writeState.topic||'',attempt:writeState.attempt||'',score:writeState.review?Math.max(0,Math.min(100,parseInt(writeState.review.score,10)||0)):0});
+  writeLogAdd({id:uid(),createdAt:Date.now(),words:(writeState.words||[]).map(w=>w.term),topic:writeState.topic||'',attempt:writeState.attempt||'',summary:String(rev.summary||''),score:rev.score?Math.max(0,Math.min(100,parseInt(rev.score,10)||0)):0});
   writeDraftDel();
   closeWriteModal();
   toast('已存成笔记，改好的版本可以直接用','ok');
