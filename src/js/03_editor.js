@@ -137,12 +137,71 @@ function stepFlash(d){
   ui.flash.idx=ni; ui.flash.flipped=false;
   renderFlash();
 }
+let freeReviewState={time:'all',mastery:'todo',folderId:'all',tag:'',limit:10,sort:'random'};
+function freeReviewFilterWords(opts){
+  const o=Object.assign({},freeReviewState,opts||{});
+  const now=Date.now();
+  const noteFolderMap=new Map((state.notes||[]).map(n=>[n.id,n.folderId]));
+  const list=(state.words||[]).filter(w=>{
+    if(!w||aPending(w)) return false;
+    const ts=w.updatedAt||w.createdAt||0;
+    if(o.time==='7d'&&(now-ts>7*DAY)) return false;
+    if(o.time==='30d'&&(now-ts>30*DAY)) return false;
+    if(o.time==='older'&&(now-ts<=30*DAY)) return false;
+    if(o.mastery==='todo'&&w.mastered) return false;
+    if(o.mastery==='done'&&!w.mastered) return false;
+    if(o.folderId&&o.folderId!=='all'){
+      const hit=Array.isArray(w.notes)&&w.notes.some(ref=>ref&&noteFolderMap.get(ref.noteId)===o.folderId);
+      if(!hit) return false;
+    }
+    if(o.tag){
+      if(!Array.isArray(w.tags)||!w.tags.includes(o.tag)) return false;
+    }
+    return true;
+  }).slice();
+  if(o.sort==='recent') list.sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));
+  else if(o.sort==='oldest') list.sort((a,b)=>(a.updatedAt||a.createdAt||0)-(b.updatedAt||b.createdAt||0));
+  else{
+    for(let i=list.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      const tmp=list[i];list[i]=list[j];list[j]=tmp;
+    }
+  }
+  const lim=Math.max(1,Number(o.limit)||10);
+  return {matched:list.length,picked:list.slice(0,lim),opts:o};
+}
+function startFreeReview(opts){
+  freeReviewState=Object.assign({},freeReviewState,opts||{});
+  const {picked,opts:o}=freeReviewFilterWords(freeReviewState);
+  if(!picked.length){ toast('当前条件下没有可练的表达，换个范围试试','warn'); return false; }
+  const round=picked.map(w=>({id:w.id,reps:w.srs?.reps||0}));
+  const f=setReview('free',round);
+  f.freeFilter={...o};
+  ui.mode='flash';ui.note=null;ui.sideOpen=false;
+  render();
+  return true;
+}
 function gradeCurrent(g){
   const f=ui.flash;
   if(!f||!f.ids.length) return;
   if(f.mode==='sample'){if(f.flipped)firstShotOpenFlash('offer');return;}
   const w=state.words.find(x=>x.id===f.ids[f.idx]);
   if(!w) return;
+  if(f.mode==='free'){
+    if(f.round[f.idx]) f.round[f.idx].grade=g;
+    const results=(f.results||[]).filter(r=>r&&r.id!==w.id);
+    results.push({id:w.id,grade:g});
+    f.results=results;
+    f.graded=f.round.filter(c=>c&&c.grade!=null).length;
+    if(typeof dailyTrackRecord==='function') dailyTrackRecord(w.id,true);
+    let nextIdx=f.round.findIndex((card,i)=>i>f.idx&&card&&card.grade==null&&state.words.some(x=>x.id===card.id&&!aPending(x)));
+    if(nextIdx<0) nextIdx=f.round.findIndex((card,i)=>i<f.idx&&card&&card.grade==null&&state.words.some(x=>x.id===card.id&&!aPending(x)));
+    f.idx=nextIdx>=0?nextIdx:f.round.length;
+    f.flipped=false;
+    renderFlash();
+    toast({0:'记为「忘了」· 不改主线到期日',1:'记为「模糊」· 不改主线到期日',2:'记为「记住了」· 不改主线到期日'}[g]);
+    return;
+  }
   const card=f.round[f.idx];
   if(f.shared){
     if((w.srs?.reps||0)>card.reps) return;
@@ -152,6 +211,7 @@ function gradeCurrent(g){
   const s=srsGrade(w,g);
   try{ save(); }
   catch(_){ Object.assign(w,before); return; }
+  if(typeof dailyTrackRecord==='function') dailyTrackRecord(w.id,false);
   if(typeof batchReviewRecord==='function')batchReviewRecord(w.id);
   /* 记录本轮评分（写回 round 并持久化，刷新/返回后续练不丢结果、不重复计入） */
   if(f.round[f.idx]) f.round[f.idx].grade=g;
@@ -183,24 +243,30 @@ function renderFlash(){
   const sum=srsSummary();
   if(!ui.flash) resumeReview();
   const f=ui.flash;
+  const isFree=f.mode==='free';
   const stats='<div class="rv-stats">'+
     '<div class="rv-stat hot"><div class="n">'+sum.due+'</div><div class="l">今日到期</div></div>'+
     (f.shared?'<div class="rv-stat"><div class="n">'+f.graded+' / '+f.total+'</div><div class="l">本轮进度</div></div>':'<div class="rv-stat"><div class="n">'+sum.fresh+'</div><div class="l">没练过</div></div>')+
     (firstShotCommercial()?'':'<div class="rv-stat ok"><div class="n">'+sum.done+'</div><div class="l">已掌握</div></div>')+
   '</div>';
+  const topHead=isFree&&typeof isCommercialProduct==='function'&&isCommercialProduct()
+    ?'<div class="free-banner">🧭 自由复习 · 自测不改主线到期日</div>'
+    :stats;
   if(!f.ids.length||f.idx>=f.ids.length){
     if(f.mode==='sample'){firstShotRenderPractice(box);return;}
-    if(f.mode==='first'){firstReviewRenderSummary(box,stats,f);return;}
+    if(f.mode==='first'){firstReviewRenderSummary(box,topHead,f);return;}
     const results=f.results||[];
     const cands=rankSpeakCandidates(results);
     const excluded=new Set(f.round.filter(card=>card.speakExcluded).map(card=>card.id));
     let body;
-    if(!f.graded){
+    if(!f.graded&&!isFree){
       const nxt=state.words.filter(w=>!aPending(w)).sort((a,b)=>srsDue(a)-srsDue(b))[0];
       const nxtTxt=nxt?('下一个到期：'+esc(nxt.term)+'（'+srsNextLabel(nxt)+'）'):(f.shared?'先保存一个表达，再回来练。':'全部单词都已掌握');
       body='<div class="big">🎉</div><b>现在没有到期的单词</b><div style="font-size:13px;color:var(--text2);line-height:1.7">'+nxtTxt+'</div>';
     }else{
-      body='<div class="big">🎉</div><b>本轮复习完成 · '+f.graded+' 个词</b>';
+      body=isFree
+        ?'<div class="big">🧭</div><b>本轮自由复习完成 · '+f.graded+' 个词</b><div style="font-size:12.5px;color:var(--text3);margin-top:4px">自由自测未改动任何主线到期日与复习计划</div>'
+        :'<div class="big">🎉</div><b>本轮复习完成 · '+f.graded+' 个词</b>';
       if(cands.length){
         body+='<div class="speak-rec">'+
           '<div class="speak-rec-title">这几个词还没拿稳，建议开口练一下</div>'+
@@ -211,21 +277,25 @@ function renderFlash(){
         body+='<div style="font-size:13px;color:var(--text2);line-height:1.7">这一轮都记住了，不错。</div>';
       }
     }
-    box.innerHTML=stats+
+    box.innerHTML=topHead+
       '<div class="flash-empty">'+body+
         '<div class="rv-actions">'+
           '<button class="btn primary" id="rvHome">结束，回首页</button>'+
-          '<button class="btn" id="rvAgain">再练一轮</button>'+
-          '<button class="btn" id="rvPickSpeak">去表达库选词开口</button>'+
+          '<button class="btn" id="rvAgain">'+(isFree?'换一批自由练':'再练一轮')+'</button>'+
+          (isFree?'':'<button class="btn" id="rvPickSpeak">去表达库选词开口</button>')+
         '</div>'+
-        '<div style="font-size:12px;color:var(--text3)">记忆曲线：1 → 3 → 7 → 15 → 30 天</div>'+
+        (isFree?'':'<div style="font-size:12px;color:var(--text3)">记忆曲线：1 → 3 → 7 → 15 → 30 天</div>')+
       '</div>';
     const rh=$('#rvHome'); if(rh) rh.addEventListener('click',()=>{
-      if(f.shared){ f.shared.round=null; writeSharedReview(f); }
+      if(isFree){ ui.flash=null; }
+      else if(f.shared){ f.shared.round=null; writeSharedReview(f); }
       else{ try{ localStorage.removeItem(REVIEW_ROUND_KEY); }catch(_){} }
       ui.mode='today'; ui.sideOpen=false; render();
     });
-    const ra=$('#rvAgain'); if(ra) ra.addEventListener('click',()=>{ buildReview('due'); renderFlash(); });
+    const ra=$('#rvAgain'); if(ra) ra.addEventListener('click',()=>{
+      if(isFree){ if(typeof openFreeReviewModal==='function') openFreeReviewModal(); else{ buildReview('free'); renderFlash(); } }
+      else{ buildReview('due'); renderFlash(); }
+    });
     const rp=$('#rvPickSpeak'); if(rp) rp.addEventListener('click',()=>{ ui.mode='words'; ui.selMode=true; ui.sel=[]; ui.wordFilter='all'; render(); });
     $$('[data-speak]').forEach(input=>input.addEventListener('change',()=>{
       const card=f.round.find(item=>item.id===input.dataset.speak);
@@ -294,7 +364,7 @@ function renderFlash(){
   const causeMode=dueMode&&f.mode!=='first'&&!sample&&personaIsExam();   /* 考试派错题重做才显示错因标记 */
   const selCauses=causeMode?errorCauseGet(w.id):[];
   const reviewGuide='<div class="review-guide"><div class="review-guide-copy"><span class="review-guide-kicker">今日复习</span><b>'+(sample?'示例闪卡':f.mode==='first'?'首次复习':dueMode?'到期复习':'自由复习')+'</b><small>先回想，再点卡片翻开</small></div><strong>'+f.graded+' / '+total+'</strong></div>';
-  box.innerHTML='<div class="rv-wrap">'+stats+
+  box.innerHTML='<div class="rv-wrap">'+topHead+
     (f.shared?modes:reviewGuide)+
     '<div class="rv-bar"><i style="width:'+pct+'%"></i></div>'+
     '<div class="flash-wrap">'+
@@ -305,25 +375,26 @@ function renderFlash(){
         '</div>'+(w.followBest?'<div class="flash-best">跟读最佳 '+w.followBest+' 分</div>':'')+'<div class="flash-hint">点击卡片看释义'+(w.examples&&w.examples.length?'和例句':'')+'</div></div>'+
         backFace+
       '</div></div>'+
-      (dueMode?
-        (f.flipped?
-          (causeMode?'<div class="cause-row">'+
-            '<div class="cause-row-title">错在哪（可多选·可不填）</div>'+
-            '<div class="cause-chips">'+
-              ERROR_CAUSES.map(c=>'<button type="button" class="cause-chip'+(selCauses.indexOf(c.id)>=0?' active':'')+'" data-cause="'+c.id+'">'+c.label+'</button>').join('')+
-            '</div>'+
-          '</div>':'')+
-          '<div class="grade-row">'+
-          '<button class="grade-btn again" data-grade="0">忘了'+(sample?'':'<small>10 分钟后再练</small>')+'</button>'+
-          '<button class="grade-btn hard" data-grade="1">有点难'+(sample?'':'<small>缩短间隔</small>')+'</button>'+
-          '<button class="grade-btn good" data-grade="2">记住了'+(sample?'':'<small>拉长间隔</small>')+'</button>'+
+      (f.flipped?
+        (causeMode?'<div class="cause-row">'+
+          '<div class="cause-row-title">错在哪（可多选·可不填）</div>'+
+          '<div class="cause-chips">'+
+            ERROR_CAUSES.map(c=>'<button type="button" class="cause-chip'+(selCauses.indexOf(c.id)>=0?' active':'')+'" data-cause="'+c.id+'">'+c.label+'</button>').join('')+
+          '</div>'+
+        '</div>':'')+
+        '<div class="grade-row">'+
+          '<button class="grade-btn again" data-grade="0">忘了'+(sample?'':'<small>'+(isFree?'不改主线到期日':'10 分钟后再练')+'</small>')+'</button>'+
+          '<button class="grade-btn hard" data-grade="1">'+(isFree?'模糊':'有点难')+(sample?'':'<small>'+(isFree?'不改主线到期日':'缩短间隔')+'</small>')+'</button>'+
+          '<button class="grade-btn good" data-grade="2">记住了'+(sample?'':'<small>'+(isFree?'不改主线到期日':'拉长间隔')+'</small>')+'</button>'+
         '</div>':'<div class="flash-hint-row">先回想，再点卡片翻开</div>')+
-      (sample?'':'<div class="review-exit-row"><button class="btn" id="reviewExit" type="button">结束复习，返回首页</button></div>')
-        :'<div class="flash-actions">'+
-          '<button class="btn" id="flashPrev"'+(f.idx===0?' disabled':'')+'>上一张</button>'+
-          '<button class="btn" id="flashNext"'+(f.idx===total-1?' disabled':'')+'>下一张</button>'+
-          '<button class="btn" id="flashExit">回到今日复习</button>'+
-        '</div>')+
+      (isFree
+        ?'<div class="flash-actions flash-free-nav">'+
+           '<button class="btn" id="flashPrev"'+(f.idx===0?' disabled':'')+'>上一张</button>'+
+           '<button class="btn" id="flashNext"'+(f.idx===total-1?' disabled':'')+'>下一张</button>'+
+           '<button class="btn" id="flashRepick" type="button">换范围</button>'+
+           '<button class="btn" id="reviewExit" type="button">结束</button>'+
+         '</div>'
+        :(sample?'':'<div class="review-exit-row"><button class="btn" id="reviewExit" type="button">结束复习，返回首页</button></div>'))+
     '</div>'+
   '</div>';
   if(f.shared) bindSharedReviewControls(f);
@@ -391,10 +462,11 @@ function renderFlash(){
     renderFlash();
   }));
   $$('.grade-btn').forEach(b=>b.addEventListener('click',()=>gradeCurrent(Number(b.dataset.grade))));
-  const rex=$('#reviewExit');if(rex)rex.addEventListener('click',()=>{ ui.mode='today'; ui.sideOpen=false; render(); });
-  const pv=$('#flashPrev'), nx=$('#flashNext'), ex=$('#flashExit');
+  const rex=$('#reviewExit');if(rex)rex.addEventListener('click',()=>{ if(ui.flash&&ui.flash.mode==='free') ui.flash=null; ui.mode='today'; ui.sideOpen=false; render(); });
+  const pv=$('#flashPrev'), nx=$('#flashNext'), ex=$('#flashExit'), rp=$('#flashRepick');
   if(pv) pv.addEventListener('click',()=>stepFlash(-1));
   if(nx) nx.addEventListener('click',()=>stepFlash(1));
+  if(rp) rp.addEventListener('click',()=>{ if(typeof openFreeReviewModal==='function') openFreeReviewModal(); });
   if(ex) ex.addEventListener('click',()=>{ resumeReview(); renderFlash(); });
   firstReviewRenderCard(f);
 }

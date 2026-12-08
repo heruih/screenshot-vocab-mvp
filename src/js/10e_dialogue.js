@@ -188,6 +188,7 @@ function todayAiDialogue(){
   else toast('还没有可练的词，先去攒几个表达','warn');
 }
 const PRACTICE_REGISTRY=[
+  {id:'free',icon:'🧭',title:'自由复习',desc:'按时间/文件夹/标签随心挑词自测，不改主线到期日',run:()=>openFreeReviewModal()},
   {id:'recall',icon:'🎬',title:'场景回想',desc:'看场景先想英文 · 练主动提取',run:()=>aStartRecall()},
   {id:'flash',icon:'🗂️',title:'英文闪卡',desc:'轻量自测记忆 · 不清全库队列',run:()=>{ui.mode='flash';ui.flash=null;render();}},
   {id:'write',icon:'✍️',title:'写作练习',desc:'用学过的表达写句 · AI 批改',run:()=>openWriteModal()},
@@ -210,6 +211,23 @@ function renderCommercialToday(box){
   const roundHint=examView
     ?(roundGoal?'挑了 '+roundGoal+' 个重点错题，先练这一小轮就好':'错题队列轻松，随时可以切去「练别的」')
     :(roundGoal?'今天只需过 '+roundGoal+' 个表达的一小轮，不要求清空全库':'今天暂无必刷任务，可以去「练别的」挑一项轻松练');
+  const dTrack=typeof dailyTrackRead==='function'?dailyTrackRead():{ids:[],freeCount:0};
+  const dailyDone=dTrack.ids.length;
+  const readyWords=state.words.filter(w=>!aPending(w));
+  const masteredN=readyWords.filter(w=>w.mastered).length;
+  const attempts=(typeof aData!=='undefined'&&Array.isArray(aData.attempts))?aData.attempts:[];
+  const indepN=attempts.filter(x=>x&&x.result==='independent').length;
+  const tracks=[
+    {label:'今日一小轮',val:dailyDone>=5?'今日一小轮达成 ✓（已练 '+dailyDone+' 个）':'今日已练 '+dailyDone+' / 5 个',pct:Math.min(100,Math.round(dailyDone/5*100)),cls:'is-daily'},
+    {label:'表达掌握度',val:'已掌握 '+masteredN+' / '+readyWords.length+' 个',pct:readyWords.length?Math.round(masteredN/readyWords.length*100):0,cls:'is-mastery'},
+    {label:'真实开口输出',val:'累计输出 '+attempts.length+' 次 · 独立用出 '+indepN+' 次',pct:Math.min(100,attempts.length?Math.max(12,Math.round(indepN/attempts.length*100)):0),cls:'is-output'}
+  ];
+  const tracksHtml='<div class="practice-tracks">'+tracks.map(t=>
+    '<div class="ptrack '+t.cls+'">'+
+      '<div class="ptrack-head"><span>'+t.label+'</span><b>'+esc(t.val)+'</b></div>'+
+      '<div class="ptrack-bar"><i class="ptrack-fill" style="width:'+t.pct+'%"></i></div>'+
+    '</div>'
+  ).join('')+'</div>';
   const gridHtml=PRACTICE_REGISTRY.map(item=>
     '<button class="p-card'+(item.soon?' is-soon':'')+'" type="button" data-pact="'+item.id+'">'+
       '<div class="p-card-top"><span class="p-ico" aria-hidden="true">'+item.icon+'</span>'+(item.soon?'<span class="p-soon-tag">备选·即将</span>':'')+'</div>'+
@@ -226,9 +244,10 @@ function renderCommercialToday(box){
             '<div class="th-kicker">每日轻量主线</div>'+
             '<div class="th-title">今日一小轮</div>'+
             '<p class="practice-sub">'+esc(roundHint)+'</p>'+
-            '<div id="practiceTracksSlot"></div>'+
+            '<div id="practiceTracksSlot">'+tracksHtml+'</div>'+
             '<div class="th-actions">'+
               '<button class="th-btn primary" type="button" id="thStart">'+(examView?'开始错题一小轮':'开始今日一小轮')+'</button>'+
+              '<button class="th-btn" type="button" id="thFreeReview">自由复习</button>'+
               (organizeN?'<button class="th-btn" type="button" id="thOrganize">待整理 '+organizeN+'</button>':'')+
             '</div>'+
           '</div>'+
@@ -250,6 +269,8 @@ function renderCommercialToday(box){
   bindFirstOwnStart();
   const thStart=$('#thStart');
   if(thStart)thStart.onclick=()=>{if(firstReviewStart())return;ui.mode='flash';ui.flash=null;render();};
+  const thFree=$('#thFreeReview');
+  if(thFree)thFree.onclick=()=>{if(typeof openFreeReviewModal==='function')openFreeReviewModal();};
   const thOrganize=$('#thOrganize');
   if(thOrganize)thOrganize.onclick=()=>{if(inboxN)ocrInboxShow();else aOpenWords('pending');};
   if($('#aResumeGpt'))$('#aResumeGpt').onclick=()=>{const task=aRead(A_TASK_KEY,null);const words=state.words.filter(w=>task&&task.wordIds.includes(w.id));openAiPackPractice(words);};
@@ -333,6 +354,8 @@ renderToday=function(){
   if(own)own.onclick=()=>firstOwnDraft&&!firstOwnDraft.review?firstOwnOpen():$('#firstOwnFile').click();
   const thStart=$('#thStart');
   if(thStart)thStart.onclick=()=>{if(firstReviewStart())return;ui.mode='flash';ui.flash=null;render();};
+  const thFree=$('#thFreeReview');
+  if(thFree)thFree.onclick=()=>{if(typeof openFreeReviewModal==='function')openFreeReviewModal();};
   const thOrganize=$('#thOrganize');
   if(thOrganize)thOrganize.onclick=()=>{ if(inboxN)ocrInboxShow(); else aOpenWords('pending'); };
   const go=g=>{if(g==='organize')aOpenWords('pending');if(g==='recall')aStartRecall();if(g==='flash'){ui.mode='flash';ui.flash=null;render();}};

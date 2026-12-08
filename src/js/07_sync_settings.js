@@ -583,6 +583,48 @@ function closeButlerModal(){
   const m=$('#butlerModal'); if(!m) return;
   m.classList.remove('show'); m.hidden=true;
 }
+function syncFreeReviewModal(){
+  const m=$('#freeReviewModal'); if(!m) return;
+  const o=freeReviewState;
+  m.querySelectorAll('[data-fr-time]').forEach(b=>b.classList.toggle('active',b.dataset.frTime===o.time));
+  m.querySelectorAll('[data-fr-mastery]').forEach(b=>b.classList.toggle('active',b.dataset.frMastery===o.mastery));
+  m.querySelectorAll('[data-fr-limit]').forEach(b=>b.classList.toggle('active',Number(b.dataset.frLimit)===Number(o.limit)));
+  m.querySelectorAll('[data-fr-sort]').forEach(b=>b.classList.toggle('active',b.dataset.frSort===o.sort));
+  const fSel=$('#frFolder'), tSel=$('#frTag');
+  if(fSel&&fSel.value!==o.folderId) fSel.value=o.folderId;
+  if(tSel&&tSel.value!==o.tag) tSel.value=o.tag;
+  const {matched,picked}=freeReviewFilterWords(o);
+  const pv=$('#frPreview'), sb=$('#frStartBtn');
+  if(pv){
+    const totalReady=(state.words||[]).filter(w=>w&&!aPending(w)).length;
+    if(matched) pv.textContent='共命中 '+matched+' 个表达，本轮将抽取 '+picked.length+' 个';
+    else if(o.mastery==='todo'&&totalReady>0) pv.textContent='当前「未掌握」范围暂无表达，可点上方「全部」或「已掌握」试试';
+    else pv.textContent='当前条件下暂无可练的表达，请换个条件试试';
+  }
+  if(sb) sb.disabled=!picked.length;
+}
+function openFreeReviewModal(){
+  const m=$('#freeReviewModal'); if(!m) return;
+  const fSel=$('#frFolder'), tSel=$('#frTag');
+  if(fSel){
+    const folders=state.folders||[];
+    fSel.innerHTML='<option value="all">全部文件夹</option>'+folders.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.name)+'</option>').join('');
+    if(!folders.some(f=>f.id===freeReviewState.folderId)) freeReviewState.folderId='all';
+    fSel.value=freeReviewState.folderId;
+  }
+  if(tSel){
+    const tags=typeof allTags==='function'?allTags():[];
+    tSel.innerHTML='<option value="">全部标签</option>'+tags.map(([t,n])=>'<option value="'+esc(t)+'"># '+esc(t)+' ('+n+')</option>').join('');
+    if(!tags.some(([t])=>t===freeReviewState.tag)) freeReviewState.tag='';
+    tSel.value=freeReviewState.tag;
+  }
+  syncFreeReviewModal();
+  m.hidden=false; m.classList.add('show');
+}
+function closeFreeReviewModal(){
+  const m=$('#freeReviewModal'); if(!m) return;
+  m.classList.remove('show'); m.hidden=true;
+}
 function openSettings(){
   $('#stBase').value=state.settings.baseUrl||'';
   $('#stKey').value=state.settings.apiKey||'';
@@ -1334,6 +1376,27 @@ function bindEvents(){
         else if(act==='today'){ persistEditor(); ui.mode='today'; ui.practiceSlide=0; ui.note=null; ui.tag=null; render(); }
         else if(act==='settings') openSettings();
       }
+    });
+  }
+  const freeM=$('#freeReviewModal');
+  if(freeM){
+    $('#frClose').addEventListener('click',closeFreeReviewModal);
+    freeM.addEventListener('click',e=>{
+      if(e.target===freeM){ closeFreeReviewModal(); return; }
+      const bt=e.target.closest('[data-fr-time]');
+      if(bt){ freeReviewState.time=bt.dataset.frTime; syncFreeReviewModal(); return; }
+      const bm=e.target.closest('[data-fr-mastery]');
+      if(bm){ freeReviewState.mastery=bm.dataset.frMastery; syncFreeReviewModal(); return; }
+      const bl=e.target.closest('[data-fr-limit]');
+      if(bl){ freeReviewState.limit=Number(bl.dataset.frLimit)||10; syncFreeReviewModal(); return; }
+      const bs=e.target.closest('[data-fr-sort]');
+      if(bs){ freeReviewState.sort=bs.dataset.frSort; syncFreeReviewModal(); return; }
+    });
+    $('#frFolder').addEventListener('change',e=>{ freeReviewState.folderId=e.target.value||'all'; syncFreeReviewModal(); });
+    $('#frTag').addEventListener('change',e=>{ freeReviewState.tag=e.target.value||''; syncFreeReviewModal(); });
+    $('#frStartBtn').addEventListener('click',()=>{
+      closeFreeReviewModal();
+      startFreeReview(freeReviewState);
     });
   }
 

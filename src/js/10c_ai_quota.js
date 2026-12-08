@@ -217,7 +217,7 @@ function aImageStatsFromStorage(storage){
 }
 /* 登录凭证（含会话 token、邮箱）永不进备份，导出时一律剔除 */
 const SENSITIVE_BACKUP_KEYS=['english-notes-account-v1'];
-const BACKUP_COMMERCIAL_PREFS=['en-tts-playback-speed-v1','en-tts-preview-source-v1','en-tts-commercial-source-v1','en-default-home-v1','en-note-light-tip-v1'];
+const BACKUP_COMMERCIAL_PREFS=['en-tts-playback-speed-v1','en-tts-preview-source-v1','en-tts-commercial-source-v1','en-default-home-v1','en-note-light-tip-v1','en-daily-round-v1'];
 function aBackupKeys(){
   const out={};
   for(let i=0;i<localStorage.length;i++){

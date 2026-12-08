@@ -889,6 +889,63 @@
   </div>
 </div>
 
+<!-- 自由复习挑词面板（独立自测，不改主线到期日） -->
+<div class="modal" id="freeReviewModal" role="dialog" aria-modal="true" aria-label="自由复习" hidden>
+  <div class="modal-card free-card">
+    <div class="wm-head">
+      <div><b>🧭 自由复习</b></div>
+      <button class="modal-close" id="frClose" type="button" aria-label="关闭自由复习">×</button>
+    </div>
+    <div class="wm-body fr-body">
+      <p class="fr-note">按时间、文件夹或标签随心挑一批自测，不会改动主线到期日和复习计划。</p>
+      <div class="fr-group">
+        <div class="fr-label">收录或更新时间</div>
+        <div class="fr-chips">
+          <button class="fr-chip active" type="button" data-fr-time="all">全部时间</button>
+          <button class="fr-chip" type="button" data-fr-time="7d">近 7 天</button>
+          <button class="fr-chip" type="button" data-fr-time="30d">近 30 天</button>
+          <button class="fr-chip" type="button" data-fr-time="older">30 天前</button>
+        </div>
+      </div>
+      <div class="fr-group">
+        <div class="fr-label">掌握状态</div>
+        <div class="fr-chips">
+          <button class="fr-chip active" type="button" data-fr-mastery="todo">未掌握</button>
+          <button class="fr-chip" type="button" data-fr-mastery="all">全部</button>
+          <button class="fr-chip" type="button" data-fr-mastery="done">已掌握</button>
+        </div>
+      </div>
+      <div class="fr-selects">
+        <label class="fr-sel-field">
+          <span>文件夹</span>
+          <select id="frFolder"></select>
+        </label>
+        <label class="fr-sel-field">
+          <span>标签</span>
+          <select id="frTag"></select>
+        </label>
+      </div>
+      <div class="fr-group">
+        <div class="fr-label">抽取数量与顺序</div>
+        <div class="fr-split-row">
+          <div class="fr-chips">
+            <button class="fr-chip" type="button" data-fr-limit="5">5 个</button>
+            <button class="fr-chip active" type="button" data-fr-limit="10">10 个</button>
+            <button class="fr-chip" type="button" data-fr-limit="20">20 个</button>
+          </div>
+          <div class="fr-chips">
+            <button class="fr-chip active" type="button" data-fr-sort="random">随机</button>
+            <button class="fr-chip" type="button" data-fr-sort="recent">最新</button>
+            <button class="fr-chip" type="button" data-fr-sort="oldest">最早</button>
+          </div>
+        </div>
+      </div>
+      <div class="fr-preview" id="frPreview">正在计算可用表达…</div>
+      <button class="btn primary fr-start" id="frStartBtn" type="button">开始自由复习</button>
+    </div>
+  </div>
+</div>
+
 <!-- OCR 识别单词面板：选图 → 图片上框出单词（像 iPhone 文字识别）→ 点选 → 自由编辑 → 挂载 -->
 <div class="modal" id="ocrSheet">
   <div class="modal-card">

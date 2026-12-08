@@ -50,6 +50,29 @@ function applyLookPrefs(){
 }
 const DEFAULT_HOME_KEY='en-default-home-v1';
 const LIGHT_TIP_DISMISS_KEY='en-note-light-tip-v1';
+const DAILY_TRACK_KEY='en-daily-round-v1';
+function todayDayKey(){
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function dailyTrackRead(){
+  const today=todayDayKey();
+  try{
+    const o=JSON.parse(localStorage.getItem(DAILY_TRACK_KEY)||'{}');
+    if(o&&o.day===today&&Array.isArray(o.ids)){
+      return {day:today,ids:o.ids.filter(x=>typeof x==='string'&&x),freeCount:Number(o.freeCount)||0};
+    }
+  }catch(_){}
+  return {day:today,ids:[],freeCount:0};
+}
+function dailyTrackRecord(wordId,isFree){
+  if(!wordId) return dailyTrackRead();
+  const cur=dailyTrackRead();
+  if(!cur.ids.includes(wordId)) cur.ids.push(wordId);
+  if(isFree) cur.freeCount=(Number(cur.freeCount)||0)+1;
+  try{ localStorage.setItem(DAILY_TRACK_KEY,JSON.stringify(cur)); }catch(_){}
+  return cur;
+}
 function isCommercialProduct(){ return !!(window.APP_CONFIG&&window.APP_CONFIG.product==='commercial'); }
 function defaultHomeGet(){
   if(!isCommercialProduct()) return 'today';
