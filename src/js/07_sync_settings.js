@@ -562,6 +562,8 @@ function openCaptureSheet(){
   ocrResetSingle();
   ocrShowPanel('import');
   $('#ocrChooseFile').hidden=false;
+  const exBtn=$('#firstShotExample');
+  if(exBtn) exBtn.hidden=!(typeof firstGuideNeedsSample==='function'&&firstGuideNeedsSample());
   const st=$('#ocrStatus');
   if(st&&!st.textContent) st.textContent='选择一张或多张英文截图，支持相册一次多选导入。';
   $('#ocrSheet').classList.add('show');
@@ -632,7 +634,11 @@ function openSettings(){
   $('#stPexels').value=state.settings.pexelsKey||'';
   $('#stPixabay').value=state.settings.pixabayKey||'';
   $('#stTone').value=state.settings.tone||'friend';
-  const defaultOpen=isCommercialProduct()?'stgDefaultHome':'stgAi';
+  const wasGuestAccount=typeof firstGuideStep!=='undefined'&&firstGuideStep==='guestAccount';
+  if(wasGuestAccount&&typeof firstShotAccountOpened==='function'){
+    try{ firstShotAccountOpened(); }catch(_){}
+  }
+  const defaultOpen=wasGuestAccount?'stgAccount':(isCommercialProduct()?'stgDefaultHome':'stgAi');
   $$('#settingsModal .st-group').forEach(g=>g.classList.toggle('open',g.id===defaultOpen));
   syncSettingsUI();
   try{ syncDefaultHomeUI(); }catch(_){}

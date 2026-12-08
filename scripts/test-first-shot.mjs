@@ -32,8 +32,10 @@ export async function testFirstShot({loadPage,evaluate,cdp}){
   await loadPage();
   await evaluate(()=>{
     if($('#personaModal').classList.contains('show'))click('#personaSkip');
-    check(firstGuideStep==='sample','新用户完成身份选择后直接开始示例截图硬引导');
+    click('[data-tab="capture"]');
+    check(!$('#firstShotExample').hidden,'新用户点收词后可见示例截图练习入口');
     click('#firstShotExample');
+    check(firstGuideStep==='sample'||firstGuideStep==='newNote','主动进入示例截图硬引导');
   });
   await waitFor(()=>firstGuideStep==='newNote'&&$('.first-guide-caption').textContent.includes('起个名字'));
   await evaluate(()=>{
@@ -144,9 +146,14 @@ export async function testFirstShot({loadPage,evaluate,cdp}){
       click('[data-tab="words"]');
       check(ui.mode==='today','更多之外的按钮不能绕过');
       click('[data-tab="more"]');
+      check(firstGuideStep==='guestAccount'&&ui.sideOpen,'账号入口已高亮');
+      click('#moreAccount');
+    }else{
+      check(firstGuideStep==='guestAccount','设置入口已高亮以查看每日免费额度');
+      click('[data-tab="list"]');
+      check(ui.mode==='today','高亮之外的按钮不能绕过');
+      click('#btnTopSettings');
     }
-    check(firstGuideStep==='guestAccount'&&ui.sideOpen,'账号入口已高亮');
-    click('#moreAccount');
     check(firstShotPractice.phase==='done'&&!firstGuideStep&&$('#settingsModal').classList.contains('show')&&
       !$('#accountLoginModal').classList.contains('show'),'到达账号页即解除遮罩，登录未打开');
     check($('#stgAccountBody').textContent.includes('每天可免费批改 10 句，生成 20 句语音'),'提示两项每日免费额度');
@@ -224,11 +231,15 @@ export async function testFirstShot({loadPage,evaluate,cdp}){
       '日常导入仍可写入原句，同一原句不重复写入');
   });
   await evaluate(async()=>{
-    for(const tab of ['today','list','words','flash']){
-      click('[data-tab="'+tab+'"]');
-      await new Promise(resolve=>setTimeout(resolve,520));
-      check(!$('.coach-bubble'),'商业版页面不弹介绍提示');
-    }
+    click('[data-tab="today"]');
+    await new Promise(resolve=>setTimeout(resolve,520));
+    check(!$('.coach-bubble'),'商业版练习页不弹介绍提示');
+    click('[data-tab="list"]');
+    await new Promise(resolve=>setTimeout(resolve,520));
+    check(!$('.coach-bubble'),'商业版笔记页不弹介绍提示');
+    click('#paneNoteSeg [data-noteseg="words"]');
+    await new Promise(resolve=>setTimeout(resolve,520));
+    check(!$('.coach-bubble'),'商业版表达库页不弹介绍提示');
     pwaPlatform=()=>({ios:true,android:false});
     check(showInstallPrompt()&&$('#pwaInstallGo'),'仍能提示添加到主屏幕');
     click('#pwaInstallDefer');
@@ -242,7 +253,9 @@ export async function testFirstShot({loadPage,evaluate,cdp}){
         },monthly:{totalMicro:0}}
       }};
     };
-    click('[data-tab="more"]');click('#moreAccount');click('#stAccountLogin');
+    click('#btnTopSettings');
+    if(!$('#stgAccount').classList.contains('open'))click('[data-stg="stgAccount"]');
+    click('#stAccountLogin');
     $('#almEmail').value='learner@example.invalid';click('#almSendCode');
   });
   await waitFor(()=>!$('#almCodeStep').hidden);

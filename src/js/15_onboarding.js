@@ -165,7 +165,7 @@ const FIRST_GUIDE_STEPS={
   sampleRate:['.grade-row','选一档，完成这张示例闪卡。'],
   sampleSpeak:['#firstShotPracticeActions','可以用刚才的词聊一句，也可以稍后。'],
   guestMore:['#tabbar [data-tab="more"]','点「更多」，看看以后在哪里领免费次数。'],
-  guestAccount:['#moreAccount','点「账号」，查看每日免费额度。'],
+  guestAccount:['#btnTopSettings,#moreAccount','点「设置 / 账号」，查看每日免费额度。'],
   type:['#noteBody','在正文里输入 empowerment。'],
   select:['#noteBody,#btnKb,#edEmpower','在正文里长按选中 empowerment，再点「做词卡」。电脑上可以拖选。'],
   join:['#btnEmpower','点「加入词库」，打开这张词卡。'],
@@ -246,7 +246,13 @@ function firstGuideBoot(){
       firstGuideTarget(event.target.value.trim()?'noteCreate':'newNote');
     }
   });
-  $('#firstShotExample').onclick=()=>firstShotExample();
+  $('#firstShotExample').onclick=()=>{
+    if(firstGuideStep!=='sample'){
+      firstGuideSave({shot:'pending'});
+      firstGuideTarget('sample',true);
+    }
+    firstShotExample();
+  };
   $('#firstShotFlash').onclick=()=>firstShotOpenFlash('flash');
   for(const type of ['click','pointerdown','keydown','beforeinput']){
     document.addEventListener(type,firstGuideBlock,true);
@@ -271,7 +277,6 @@ function firstGuideBoot(){
     else if(firstShotPractice?.phase==='feedback'){firstShotOpenFlash('offer');firstShotOpenDialogue();}
     else if(firstShotPractice?.phase==='account')firstShotGuideAccount();
     else if(firstGuide.shot==='done'&&firstGuide.note&&firstGuide.note!=='done')firstShotNotes();
-    else if(firstGuideNeedsSample())firstGuideStart();
   },0);
 }
 function firstGuideStart(resume='sample'){
@@ -435,6 +440,11 @@ function firstShotGuideAccount(){
   if(accountLoggedIn()){firstShotEndPractice();return;}
   firstShotSetPhase('account',{feedback:null});
   ui.mode='today';ui.flash=null;ui.sideOpen=false;
+  if(typeof isCommercialProduct==='function'&&isCommercialProduct()){
+    firstGuideTarget('guestAccount');
+    render();
+    return;
+  }
   firstGuideTarget('guestMore');
   render();
   if(!$('#tabbar [data-tab="more"]').getClientRects().length){
