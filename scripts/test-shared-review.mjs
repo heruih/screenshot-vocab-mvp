@@ -97,7 +97,8 @@ export async function testSharedReview({loadPage,evaluate,cdp}){
     save(true);
     ui.mode='today';
     render();
-    click('[data-hq="recall"]');
+    if(document.querySelector('#practicePeekBtn')) click('#practicePeekBtn');
+    click(document.querySelector('[data-hq="recall"]')?'[data-hq="recall"]':'[data-pact="recall"]');
     check($('#flashCard')&&$('.review-mode-note').textContent.includes('暂无可用例句'),'例句缺失时回到同一词的闪卡');
     check($('.rv-stats').textContent.includes('0 / 1')&&nextCard()===word.id,'回退不会自动吃掉进度');
     check(localStorage.getItem(REVIEW_ROUND_KEY)===legacy,'读旧轮次时保留旧存储');

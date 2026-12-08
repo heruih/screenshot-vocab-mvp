@@ -254,7 +254,7 @@ export async function testFirstShot({loadPage,evaluate,cdp}){
       }};
     };
     click('#btnTopSettings');
-    if(!$('#stgAccount').classList.contains('open'))click('[data-stg="stgAccount"]');
+    if(!$('#stgAccount').classList.contains('open'))click('#stgAccount .st-g-head');
     click('#stAccountLogin');
     $('#almEmail').value='learner@example.invalid';click('#almSendCode');
   });
