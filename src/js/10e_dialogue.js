@@ -190,7 +190,7 @@ function todayAiDialogue(){
 const PRACTICE_REGISTRY=[
   {id:'free',icon:'🧭',title:'自由复习',desc:'按时间/文件夹/标签随心挑词自测，不改主线到期日',run:()=>openFreeReviewModal()},
   {id:'recall',icon:'🎬',title:'场景回想',desc:'看场景先想英文 · 练主动提取',run:()=>aStartRecall()},
-  {id:'flash',icon:'🗂️',title:'英文闪卡',desc:'轻量自测记忆 · 不清全库队列',run:()=>{ui.mode='flash';ui.flash=null;render();}},
+  {id:'flash',icon:'🗂️',title:'英文闪卡',desc:'轻量自测记忆 · 不清全库队列',run:()=>{if(typeof firstShotCommercial==='function'&&firstShotCommercial()&&typeof openSharedReview==='function')openSharedReview('flash');else{ui.mode='flash';ui.flash=null;render();}}},
   {id:'write',icon:'✍️',title:'写作练习',desc:'用学过的表达写句 · AI 批改',run:()=>openWriteModal()},
   {id:'ai',icon:'💬',title:'AI 对话',desc:'围绕刚学表达真实开口几轮',run:()=>todayAiDialogue()},
   {id:'batch',icon:'🗓️',title:'批量情景对话',desc:'按组挑选今天想用的场景',run:()=>batchOpen()},
