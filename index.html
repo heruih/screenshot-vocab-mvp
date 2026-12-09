@@ -2347,6 +2347,317 @@ body.commercial-shell.mode-edit.editor-bar-open #editorWrap{padding-bottom:220px
 }
 .ocr-token[aria-pressed="true"] { outline: 1px solid var(--accent); background: var(--s3); }
 .ocr-picked-term { cursor: pointer; }
+
+/* 商业版浮动导航、笔记和练习页 */
+body.commercial-shell {
+  --commercial-nav-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  --commercial-nav-left: max(12px, env(safe-area-inset-left, 0px));
+  --commercial-nav-right: max(12px, env(safe-area-inset-right, 0px));
+}
+body.commercial-shell #tabbar {
+  left: 50%;
+  right: auto;
+  bottom: var(--commercial-nav-bottom);
+  transform: translateX(-50%);
+  width: max-content;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  gap: 5px;
+}
+body.commercial-shell #tabbar.folded {
+  left: var(--commercial-nav-left);
+  transform: none;
+}
+body.commercial-shell #tabbar.folded .tab-item,
+body.commercial-shell #tabbar .tab-item .icon {
+  display: none;
+}
+body.commercial-shell #tabbar .tab-item,
+body.commercial-shell #btnTabFold {
+  flex: none;
+  min-height: 44px;
+  border: 1px solid var(--s5);
+  border-radius: 24px;
+  background: var(--bar-bg);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+}
+body.commercial-shell #tabbar .tab-item {
+  flex-direction: row;
+  gap: 4px;
+  padding: 0 clamp(8px, 3vw, 18px);
+  font-size: 13px;
+  white-space: nowrap;
+}
+body.commercial-shell #tabbar .tab-item.on {
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+body.commercial-shell #btnTabFold {
+  order: 0;
+  width: 34px;
+  font-size: 20px;
+  line-height: 1;
+}
+body.commercial-shell #tabbar.folded #btnTabFold {
+  width: 44px;
+}
+body.commercial-shell #tabbar .tab-dot {
+  top: 4px;
+  right: 5px;
+}
+body.commercial-shell.mode-edit #tabbar {
+  display: none;
+}
+
+body.commercial-shell .pane-header {
+  border-bottom: 0;
+}
+body.commercial-shell #btnScopeMenu {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 6px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-weight: 650;
+  font-size: 15px;
+}
+body.commercial-shell .editor-header:has(#btnScopeMenu) .hdr-spacer {
+  flex: none;
+}
+body.commercial-shell #paneNoteSeg,
+body.commercial-shell #btnScopeMenu[hidden],
+body.commercial-shell #paneTitle[hidden],
+body.commercial-shell .global-search,
+body.commercial-shell #noteOrganizeFlashBtn,
+body.commercial-shell #edFlash[hidden],
+body.commercial-shell #trackCreateModal[hidden],
+body.commercial-shell #trackCreateRefField[hidden] {
+  display: none;
+}
+body.commercial-shell .global-search.open {
+  display: flex;
+  margin: 0 10px 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--sep);
+  border-radius: 12px;
+  background: var(--s1);
+}
+body.commercial-shell .global-search input::-webkit-search-cancel-button {
+  display: none;
+}
+body.commercial-shell .search-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+body.commercial-shell .search-shortcuts .btn {
+  border-radius: 999px;
+}
+body.commercial-shell.mode-list #noteList {
+  padding-bottom: calc(var(--commercial-nav-bottom) + 112px);
+}
+body.commercial-shell.mode-list.tabbar-folded #noteList {
+  padding-bottom: calc(var(--commercial-nav-bottom) + 68px);
+}
+body.commercial-shell.mode-list #btnNewNote {
+  position: fixed;
+  z-index: 89;
+  right: var(--commercial-nav-right);
+  bottom: calc(var(--commercial-nav-bottom) + 56px);
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: var(--shadow-lg);
+  color: #fff;
+}
+body.commercial-shell.mode-list.tabbar-folded #btnNewNote {
+  bottom: var(--commercial-nav-bottom);
+}
+body.commercial-shell:not(.mode-list) #btnNewNote {
+  display: none !important;
+}
+body.commercial-shell .ni-meta {
+  flex-wrap: wrap;
+}
+body.commercial-shell .ni-practice-chip {
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--accent-fg);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+body.commercial-shell .ni-practice-chip:hover {
+  background: var(--hover-soft);
+}
+body.commercial-shell .note-organize-actions {
+  flex-wrap: wrap;
+}
+body.commercial-shell .batch-bar {
+  bottom: calc(var(--commercial-nav-bottom) + 48px);
+}
+body.commercial-shell.tabbar-folded .batch-bar {
+  bottom: calc(var(--commercial-nav-bottom) + 44px);
+}
+
+body.commercial-shell .practice-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+body.commercial-shell .practice-review-head span {
+  color: var(--text2);
+  font-size: 12px;
+}
+body.commercial-shell .track-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+body.commercial-shell .track-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid var(--sep);
+  border-radius: 12px;
+  background: var(--s1);
+}
+body.commercial-shell .track-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+body.commercial-shell .track-copy b {
+  font-size: 14px;
+}
+body.commercial-shell .track-type {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: var(--s3);
+  color: var(--text2);
+  font-size: 11px;
+}
+body.commercial-shell .track-copy small {
+  display: block;
+  margin-top: 3px;
+  color: var(--text2);
+}
+body.commercial-shell .track-row .th-btn {
+  padding: 0 9px;
+  min-height: 40px;
+  white-space: nowrap;
+}
+body.commercial-shell .track-del {
+  width: 34px;
+  min-height: 40px;
+  border-radius: 9px;
+  color: var(--text2);
+  font-size: 20px;
+}
+body.commercial-shell .track-del:hover {
+  background: var(--hover-soft);
+}
+body.commercial-shell .organize-strip,
+body.commercial-shell .quick-free-bar {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--sep);
+  border-radius: 13px;
+  background: var(--s1);
+  color: var(--text);
+}
+body.commercial-shell .organize-strip {
+  min-height: 42px;
+  margin-bottom: 10px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 650;
+}
+body.commercial-shell .quick-free-bar {
+  margin-top: 12px;
+}
+body.commercial-shell .quick-free-bar h3 {
+  margin-bottom: 7px;
+  font-size: 13px;
+}
+body.commercial-shell .quick-free-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+body.commercial-shell .quick-free-actions .btn {
+  padding: 5px 10px;
+  min-height: 36px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+body.commercial-shell #trackCreateModal .modal-card {
+  max-width: 480px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* 暖纸书房的深底文字。浅色卡片沿用原来的纸色变量。 */
+html[data-theme="study"] body.commercial-shell {
+  --study-on-dark: #f3eadb;
+  --study-muted-on-dark: #c5baa6;
+  --study-soft-on-dark: #9e9381;
+  --study-accent-on-dark: #8fb4e8;
+}
+html[data-theme="study"] body.commercial-shell :is(
+  .pane-header, #paneTitle, #btnScopeMenu, .ni-title,
+  #noteTitle, #noteBody, #noteBody .nh, #btnTabFold, .practice-slide-title
+) {
+  color: var(--study-on-dark);
+}
+html[data-theme="study"] body.commercial-shell :is(
+  .ni-snippet, .empty-state, .sr-group-title, .batch-info, #tabbar .tab-item
+) {
+  color: var(--study-muted-on-dark);
+}
+html[data-theme="study"] body.commercial-shell :is(.empty-state b, .sr-group-title b) {
+  color: var(--study-on-dark);
+}
+html[data-theme="study"] body.commercial-shell :is(.ni-meta, .ni-pin, .sr-group-title span) {
+  color: var(--study-soft-on-dark);
+}
+html[data-theme="study"] body.commercial-shell .ni-pin {
+  opacity: 1;
+}
+html[data-theme="study"] body.commercial-shell :is(
+  .ni-pin.on, .ni-pin:hover, .ni-pinmark, .ni-practice-chip, #tabbar .tab-item.on
+) {
+  color: var(--study-accent-on-dark);
+}
+html[data-theme="study"] body.commercial-shell .note-item:hover,
+html[data-theme="study"] body.commercial-shell .ni-practice-chip:hover {
+  background-color: rgba(243,234,219,.09);
+}
+html[data-theme="study"] body.commercial-shell .note-item.active {
+  background-color: rgba(243,234,219,.15);
+}
+html[data-theme="study"] body.commercial-shell .hdr-pill-btn {
+  color: var(--text);
+}
 </style>
 </head>
 <body>
@@ -2404,13 +2715,15 @@ body.commercial-shell.mode-edit.editor-bar-open #editorWrap{padding-bottom:220px
         <button class="pane-seg-btn" type="button" data-noteseg="words" role="tab" aria-selected="false">表达库</button>
       </div>
       <h2 id="paneTitle">全部笔记</h2>
+      <button class="comm-only" id="btnScopeMenu" type="button" aria-haspopup="dialog" hidden>📁 全部笔记 ▾</button>
+      <button class="hdr-pill-btn comm-only" id="btnTopSearch" type="button" title="搜索" aria-label="打开搜索" aria-controls="globalSearchBar" aria-expanded="false">🔍</button>
       <button class="hdr-pill-btn comm-only" id="btnButler" type="button" title="学习管家" aria-label="打开学习管家">🎩</button>
       <button class="hdr-pill-btn comm-only" id="btnTopSettings" type="button" title="设置" aria-label="打开设置">⚙️</button>
       <button class="icon-btn" id="btnNewNote" title="新建笔记" aria-label="新建笔记">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       </button>
     </div>
-    <div class="global-search">
+    <div class="global-search" id="globalSearchBar">
       <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
       <input id="globalSearch" type="search" placeholder="搜索单词或笔记内容…" autocomplete="off">
       <button class="search-clear hidden" id="searchClear" aria-label="清除搜索">
@@ -2478,7 +2791,12 @@ body.commercial-shell.mode-edit.editor-bar-open #editorWrap{padding-bottom:220px
         <div class="note-organize-head"><div><div class="note-organize-kicker">编辑整理</div><h3 id="noteOrganizeTitle">整理这篇笔记</h3></div><button class="modal-close" id="noteOrganizeClose" type="button" aria-label="关闭整理面板">✕</button></div>
         <p class="note-organize-summary" id="noteOrganizeSummary"></p>
         <div class="note-organize-list" id="noteOrganizeWords"></div>
-        <div class="note-organize-actions"><button class="btn" id="noteOrganizeWordsBtn" type="button">打开表达库</button><button class="btn primary" id="noteOrganizeFlashBtn" type="button">去今日复习</button></div>
+        <div class="note-organize-actions">
+          <button class="btn" id="noteOrganizeWordsBtn" type="button">打开表达库</button>
+          <button class="btn primary" id="noteOrganizeFlashBtn" type="button">去今日复习</button>
+          <button class="btn primary comm-only" id="noteOrganizeFreeBtn" type="button">自由练本篇</button>
+          <button class="btn comm-only" id="noteOrganizePinBtn" type="button">加入每日复习</button>
+        </div>
       </div>
     </div>
     <div id="editorDock" class="comm-only" role="toolbar" aria-label="笔记工具栏">
@@ -2506,6 +2824,7 @@ body.commercial-shell.mode-edit.editor-bar-open #editorWrap{padding-bottom:220px
   <div id="edEmpowerPanel" class="ed-work-row" hidden>
     <button id="btnDict" type="button">查词</button><button id="btnEmpower" type="button">加入词库</button>
     <button id="edSpeak" type="button">对话</button><button id="edWrite" type="button">写作</button>
+    <button class="comm-only" id="edFlash" type="button" hidden>闪卡</button>
   </div>
   <div id="edClipboardActions" class="ed-work-row" hidden>
     <button id="edQuickUndo" type="button">撤销</button>
@@ -3129,17 +3448,18 @@ body.commercial-shell.mode-edit.editor-bar-open #editorWrap{padding-bottom:220px
 
 <!-- ============ 手机底部导航（编辑页自动隐藏；商业版为桌面/手机统一 3 格纯点底栏） ============ -->
 <nav id="tabbar" aria-label="主导航">
+  <button class="comm-only" id="btnTabFold" type="button" aria-label="收起底栏" aria-expanded="true">⌄</button>
   <button class="tab-item tab-comm" data-tab="capture" type="button">
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-    <span>收词</span>
+    <span class="tab-lbl-comm" aria-hidden="true">📷</span><span>收词</span>
   </button>
   <button class="tab-item" data-tab="today" type="button">
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-    <span class="tab-lbl-legacy">今日</span><span class="tab-lbl-comm">练习</span><i class="tab-dot hidden" id="tabFlashDotToday"></i>
+    <span class="tab-lbl-legacy">今日</span><span class="tab-lbl-comm" aria-hidden="true">🎯</span><span class="tab-lbl-comm">练习</span><i class="tab-dot hidden" id="tabFlashDotToday"></i>
   </button>
   <button class="tab-item" data-tab="list" type="button">
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg>
-    <span>笔记</span>
+    <span class="tab-lbl-comm" aria-hidden="true">📒</span><span>笔记</span>
   </button>
   <button class="tab-item tab-legacy" data-tab="words" type="button">
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
@@ -3281,6 +3601,33 @@ body.commercial-shell.mode-edit.editor-bar-open #editorWrap{padding-bottom:220px
       <button class="btn primary fr-start" id="frStartBtn" type="button">开始自由复习</button>
     </div>
   </div>
+</div>
+
+<div class="modal comm-only" id="trackCreateModal" role="dialog" aria-modal="true" aria-labelledby="trackCreateTitle" aria-describedby="trackCreateHint" hidden>
+  <form class="modal-card">
+    <div class="wm-head">
+      <b id="trackCreateTitle">添加复习主题</b>
+      <button class="modal-close" id="trackCreateClose" type="button" aria-label="关闭添加复习主题">×</button>
+    </div>
+    <div class="wm-body fr-body">
+      <p class="fr-note" id="trackCreateHint">最多同时保留 3 个主题，共用同一份记忆进度，不会重复考你</p>
+      <label class="fr-sel-field">主题范围
+        <select id="trackCreateType">
+          <option value="note">按笔记</option>
+          <option value="tag">按标签</option>
+          <option value="time7d">最近 7 天</option>
+          <option value="hard">易错词</option>
+          <option value="due">全部到期</option>
+        </select>
+      </label>
+      <label class="fr-sel-field" id="trackCreateRefField" hidden>
+        <span id="trackCreateRefLabel"></span>
+        <select id="trackCreateRef"></select>
+      </label>
+      <p class="fr-preview" id="trackCreatePreview" aria-live="polite"></p>
+      <button class="btn primary fr-start" id="trackCreateSave" type="submit">加入每日复习</button>
+    </div>
+  </form>
 </div>
 
 <!-- OCR 识别单词面板：选图 → 图片上框出单词（像 iPhone 文字识别）→ 点选 → 自由编辑 → 挂载 -->
@@ -3744,6 +4091,39 @@ function applyLookPrefs(){
 const DEFAULT_HOME_KEY='en-default-home-v1';
 const LIGHT_TIP_DISMISS_KEY='en-note-light-tip-v1';
 const DAILY_TRACK_KEY='en-daily-round-v1';
+const TABBAR_FOLDED_KEY='en-tabbar-folded-v1';
+const REVIEW_TRACKS_KEY='en-review-tracks-v1';
+const REVIEW_TRACK_LIMIT=3;
+const REVIEW_TRACK_TYPES={note:'笔记',tag:'标签',time7d:'最近 7 天',hard:'易错词',due:'全部到期'};
+function tabbarFoldedGet(){
+  try{return localStorage.getItem(TABBAR_FOLDED_KEY)==='1';}catch(_){return false;}
+}
+function tabbarFoldedSet(folded){
+  return aStore(TABBAR_FOLDED_KEY,folded?'1':'0');
+}
+function reviewTracksRead(){
+  const stored=aRead(REVIEW_TRACKS_KEY,[]);
+  if(!Array.isArray(stored))return [];
+  return stored.filter(track=>track&&typeof track.id==='string'&&
+    Object.hasOwn(REVIEW_TRACK_TYPES,track.type)&&typeof track.refId==='string'&&
+    typeof track.label==='string').slice(0,REVIEW_TRACK_LIMIT);
+}
+function reviewTracksSave(tracks){
+  return aStore(REVIEW_TRACKS_KEY,JSON.stringify(tracks.slice(0,REVIEW_TRACK_LIMIT)));
+}
+function reviewTracksAdd({type,refId='',label}){
+  const tracks=reviewTracksRead();
+  if(tracks.some(track=>track.type===type&&track.refId===refId)){
+    toast('这个主题已在每日复习');return false;
+  }
+  if(tracks.length>=REVIEW_TRACK_LIMIT){
+    toast('最多同时保留 3 个复习主题，可先去练习页移除一个','warn');return false;
+  }
+  return reviewTracksSave([...tracks,{id:uid(),type,refId,label,createdAt:Date.now()}]);
+}
+function reviewTracksRemove(id){
+  return reviewTracksSave(reviewTracksRead().filter(track=>track.id!==id));
+}
 function todayDayKey(){
   const d=new Date();
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -3781,7 +4161,7 @@ function defaultHomeSet(v){
   return next;
 }
 let state=null;
-let ui={sideOpen:false,mode:defaultHomeGet(),folder:'all',note:null,tag:null,lastNote:null,selectedRange:null,empowerText:'',wordFilter:'all',prevMode:'list',search:'',wordSort:'time',wordTag:'',selMode:false,sel:[],logTerm:'',tagEdit:false,tagNewOpen:false,practiceSlide:0};
+let ui={sideOpen:false,mode:defaultHomeGet(),folder:'all',note:null,tag:null,lastNote:null,selectedRange:null,empowerText:'',wordFilter:'all',prevMode:'list',search:'',searchOpen:false,wordSort:'time',wordTag:'',selMode:false,sel:[],logTerm:'',tagEdit:false,tagNewOpen:false,practiceSlide:0};
 
 function defaultState(){
   const t=Date.now();
@@ -4394,6 +4774,13 @@ function render(){
   renderPane();
   renderEditor();
   const gs=$('#globalSearch');
+  if(isCommercialProduct()){
+    if(ui.mode!=='search')ui.searchOpen=false;
+    $('#globalSearchBar').classList.toggle('open',ui.searchOpen);
+    $('#btnTopSearch').setAttribute('aria-expanded',String(ui.searchOpen));
+    $('#btnTopSearch').setAttribute('aria-label',ui.searchOpen?'关闭搜索':'打开搜索');
+    $('#searchClear').classList.toggle('hidden',!ui.searchOpen);
+  }
   if(gs&&gs.value&&ui.mode!=='search'){ gs.value=''; ui.search=''; $('#searchClear').classList.add('hidden'); }
   /* 重绘时保留底部浮条相关的 class，否则它们的定位会瞬间掉回去 */
   const keepBar=(document.body.classList.contains('mv-bar')?' mv-bar':'')+(document.body.classList.contains('undo-bar')?' undo-bar':'');
@@ -4406,6 +4793,14 @@ function render(){
 /* 底部导航的高亮与小红点 */
 function syncTabbar(){
   const comm=isCommercialProduct();
+  if(comm){
+    const folded=tabbarFoldedGet(),button=$('#btnTabFold');
+    $('#tabbar').classList.toggle('folded',folded);
+    document.body.classList.toggle('tabbar-folded',folded);
+    button.textContent=folded?'⌃':'⌄';
+    button.setAttribute('aria-expanded',String(!folded));
+    button.setAttribute('aria-label',folded?'展开底栏':'收起底栏');
+  }
   const cur=comm
     ?(ui.mode==='today'||ui.mode==='flash'?'today':'list')
     :(ui.mode==='today'?'today':(ui.mode==='words'?'words':(ui.mode==='flash'?'flash':(ui.mode==='tags'||ui.mode==='speak'?'more':'list'))));
@@ -4438,18 +4833,14 @@ function renderSidebar(){
 }
 
 function syncPaneHeader(){
-  const seg=$('#paneNoteSeg'), title=$('#paneTitle');
-  if(!seg||!title) return;
-  const showSeg=isCommercialProduct()&&(ui.mode==='list'||ui.mode==='edit'||ui.mode==='words');
-  seg.hidden=!showSeg;
-  title.hidden=showSeg;
-  if(showSeg){
-    const activeSeg=ui.mode==='words'?'words':'list';
-    seg.querySelectorAll('[data-noteseg]').forEach(b=>{
-      const on=b.dataset.noteseg===activeSeg;
-      b.classList.toggle('on',on);
-      b.setAttribute('aria-selected',on?'true':'false');
-    });
+  const scope=$('#btnScopeMenu'),title=$('#paneTitle');
+  const showScope=isCommercialProduct()&&['list','edit','words'].includes(ui.mode);
+  $('#paneNoteSeg').hidden=true;
+  title.hidden=showScope;
+  scope.hidden=!showScope;
+  if(showScope){
+    scope.textContent=ui.mode==='words'?'📚 词库 ▾':'📁 '+folderName()+' ▾';
+    placeCommercialScope();
   }
 }
 
@@ -4503,34 +4894,25 @@ function commNotePrefixHTML(){
       '<button class="note-tip-x" id="btnNoteDismissTip" type="button" aria-label="关闭提示">×</button>'+
     '</div>'
   );
-  const pills=['<button class="folder-pill'+(ui.folder==='all'?' active':'')+'" type="button" data-folder-pill="all">全部</button>']
-    .concat((state.folders||[]).map(f=>
-      '<span class="folder-pill-wrap'+(ui.folder===f.id?' active':'')+'">'+
-        '<button class="folder-pill'+(ui.folder===f.id?' active':'')+'" type="button" data-folder-pill="'+esc(f.id)+'">'+esc(f.name)+'</button>'+
-        (ui.folder===f.id?'<button class="fp-more" type="button" data-fmore="'+esc(f.id)+'" aria-label="管理文件夹 '+esc(f.name)+'">⋯</button>':'')+
-      '</span>'
-    ))
-    .concat(['<button class="folder-pill folder-pill-add" id="btnInlineNewFolder" type="button">＋ 新建文件夹</button>'])
-    .join('');
-  return firstOwnCalloutHTML()+tipHtml+'<div class="folder-strip" aria-label="文件夹筛选">'+pills+'</div>';
+  return firstOwnCalloutHTML()+tipHtml;
 }
 function bindCommNotePrefix(){
   bindFirstOwnStart();
   const go=$('#btnNoteGoToday'); if(go) go.onclick=()=>{ persistEditor(); ui.mode='today'; ui.practiceSlide=0; render(); };
   const dis=$('#btnNoteDismissTip'); if(dis) dis.onclick=()=>{ lightTipDismiss(); renderNoteList(); };
-  const nf=$('#btnInlineNewFolder'); if(nf) nf.onclick=()=>$('#btnNewFolder').click();
 }
 
 function renderNoteList(){
+  const commercial=isCommercialProduct();
   $('#paneTitle').textContent=folderName();
-  $('#btnNewNote').style.display='inline-flex';
+  $('#btnNewNote').style.display=commercial&&ui.mode!=='list'?'none':'inline-flex';
   const notes=notesForFolder();
   const box=$('#noteList');
   const prefix=commNotePrefixHTML();
   if(!notes.length){
     box.innerHTML=prefix+'<div class="empty-state">'+
       '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg>'+
-      '<div><b>'+(ui.folder==='all'?'还没有笔记':'这个文件夹还没有笔记')+'</b><br>点下面按钮或右上角 ＋ 新建一篇笔记，开始积累你的英语表达。'+(isCommercialProduct()?'':'<br><span style="font-size:12px;color:var(--text3)">如果这是新候选文件，请从旧文件导出完整备份，再到设置中导入。</span>')+'</div>'+
+      '<div><b>'+(ui.folder==='all'?'还没有笔记':'这个文件夹还没有笔记')+'</b><br>点下面按钮或'+(commercial?'右下角':'右上角')+' ＋ 新建一篇笔记，开始积累你的英语表达。'+(commercial?'':'<br><span style="font-size:12px;color:var(--text3)">如果这是新候选文件，请从旧文件导出完整备份，再到设置中导入。</span>')+'</div>'+
       '<button class="btn primary" id="emptyNewNote" type="button" style="margin-top:18px;min-height:48px;padding:0 28px">＋ 新建一篇笔记</button>'+
     '</div>';
     bindCommNotePrefix();
@@ -4539,12 +4921,14 @@ function renderNoteList(){
   }
   box.innerHTML=prefix+notes.map(n=>{
     const fb=ui.folder==='all'?(state.folders.find(f=>f.id===n.folderId)?.name||''):'';
+    const readyN=commercial?noteLinkedWords(n.id).filter(w=>!aPending(w)).length:0;
+    const practice=readyN?'<button class="ni-practice-chip" type="button" data-note-practice="'+esc(n.id)+'">'+readyN+'词 · 练 ▸</button>':'';
     const pinSvg='<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
     return '<div class="note-item'+(ui.note===n.id?' active':'')+(n.pinAt?' pinned':'')+'" data-note="'+n.id+'">'+
       '<div class="ni-main">'+
         '<div class="ni-title">'+(n.pinAt?'<span class="ni-pinmark" aria-hidden="true">'+pinSvg+'</span>':'')+esc(n.title||'无标题')+'</div>'+
         '<div class="ni-snippet">'+esc(snippet(n.content))+'</div>'+
-        '<div class="ni-meta">'+(fb?'<span class="folder-badge">'+esc(fb)+'</span>':'')+'<span>'+fmtDate(n.updatedAt)+'</span></div>'+
+        '<div class="ni-meta">'+(fb?'<span class="folder-badge">'+esc(fb)+'</span>':'')+'<span>'+fmtDate(n.updatedAt)+'</span>'+practice+'</div>'+
       '</div>'+
       '<button class="ni-pin'+(n.pinAt?' on':'')+'" data-npin="'+n.id+'" aria-label="'+(n.pinAt?'取消置顶':'置顶')+'笔记 '+esc(n.title||'')+'">'+pinSvg+'</button>'+
     '</div>';
@@ -4724,13 +5108,14 @@ function filteredWords(){
   return list;
 }
 function renderWordsPane(){
-  $('#paneTitle').textContent='表达库';
+  const title=isCommercialProduct()?'词库':'表达库';
+  $('#paneTitle').textContent=title;
   $('#btnNewNote').style.display='none';
   const box=$('#noteList');
   if(!state.words.length){
     box.innerHTML='<div class="empty-state">'+
       '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>'+
-      '<div><b>表达库还是空的</b><br>回到笔记，选中英文单词点「empower」，单词就会出现在这里。</div></div>';
+      '<div><b>'+title+'还是空的</b><br>回到笔记，选中英文单词点「empower」，单词就会出现在这里。</div></div>';
     return;
   }
   const nAll=state.words.length;
@@ -4749,6 +5134,7 @@ function renderWordsPane(){
     :'<div class="empty-state" style="padding:40px 24px"><b>没有符合条件的单词</b><br>换个筛选条件，或点上方「全部」看所有词。</div>';
   const batch=ui.selMode?'<div class="batch-bar">'+
       '<span class="batch-info">已选 <b>'+(ui.sel.length)+'</b> / '+words.length+'</span>'+
+      (isCommercialProduct()?'<button class="btn primary" data-batch="practice" type="button">自由练</button>':'')+
       '<button class="btn" data-batch="all">全选</button>'+
       '<button class="btn" data-batch="tag">打标签</button>'+
       '<button class="btn" data-batch="ex">补例句</button>'+
@@ -4858,7 +5244,12 @@ function renderSearch(){
   const box=$('#noteList');
   const q=(ui.search||'').trim();
   if(!q){
-    box.innerHTML='<div class="empty-state">搜索单词或笔记内容<br>单词支持模糊匹配：dl → deadline，pi → pitch</div>';
+    const organizeN=isCommercialProduct()?state.words.filter(aPending).length+ocrInboxRead().length:0;
+    const shortcuts=isCommercialProduct()?'<div class="search-shortcuts">'+
+      '<button class="btn" type="button" data-search-act="words">📚 浏览词库（'+state.words.length+' 个）</button>'+
+      (organizeN?'<button class="btn" type="button" data-search-act="organize">📥 待整理（'+organizeN+'）</button>':'')+
+      '</div>':'';
+    box.innerHTML='<div class="empty-state">搜索单词或笔记内容<br>单词支持模糊匹配：dl → deadline，pi → pitch'+shortcuts+'</div>';
     return;
   }
   const hits=[];
@@ -5076,6 +5467,70 @@ function startFreeReview(opts){
   render();
   return true;
 }
+function trackWordTime(w){
+  return w.createdAt||w.updatedAt||0;
+}
+function trackMatchWords(track){
+  if(track.type==='note')return noteLinkedWords(track.refId).filter(w=>!aPending(w));
+  const recent=Date.now()-7*DAY;
+  return state.words.filter(w=>{
+    if(aPending(w))return false;
+    switch(track.type){
+      case 'tag': return !!w.tags?.includes(track.refId);
+      case 'time7d': return trackWordTime(w)>=recent;
+      case 'hard': return w.srs?.lapses>0||w.srs?.box<=2;
+      case 'due': return isDue(w);
+      default: return false;
+    }
+  });
+}
+function trackDueWords(track){
+  return trackMatchWords(track).filter(isDue);
+}
+function startTrackReview(track){
+  const due=trackDueWords(track);
+  if(!due.length){toast('这个主题暂时练完了，可换个主题或用下方自由热身');return;}
+  const previous=aRead(SHARED_REVIEW_KEY,{});
+  const dueIds=new Set(due.map(w=>w.id)),saved=previous.round;
+  let shared=null;
+  // A rated card can already be outside the due pool. Only check ungraded cards.
+  if(Array.isArray(saved)&&saved.length&&saved.length<=5&&
+      saved.every(card=>card&&Number.isInteger(card.reps)&&card.reps>=0)){
+    const idx=nextReviewIndex(saved);
+    const remaining=saved.slice(idx);
+    if(remaining.length&&remaining.every(card=>dueIds.has(card.id)))shared=previous;
+  }
+  if(!shared){
+    const round=buildReviewRound(due.map(w=>({id:w.id,reps:w.srs?.reps||0,due:srsDue(w)})))
+      .map(({id,reps})=>({id,reps}));
+    shared={round,preference:'auto',evidence:previous.evidence||{}};
+    if(!writeSharedReview({shared}))return;
+  }
+  setSharedReview(shared).track=track;
+  ui.mode='flash';ui.note=null;ui.sideOpen=false;
+  render();
+}
+function startFreeReviewWithWords(words,label){
+  const round=words.filter(w=>w&&!aPending(w)).map(w=>({id:w.id,reps:w.srs?.reps||0}));
+  if(!round.length){toast('当前范围没有可练的表达','warn');return false;}
+  if(ui.mode==='edit')persistEditor();
+  setReview('free',round).freeLabel=label;
+  ui.mode='flash';ui.note=null;ui.sideOpen=false;
+  render();
+  return true;
+}
+function startQuickFreeReview(kind){
+  if(kind==='random5'){
+    const {picked}=freeReviewFilterWords({time:'all',mastery:'all',folderId:'all',tag:'',limit:5,sort:'random'});
+    return startFreeReviewWithWords(picked,'随机 5 个');
+  }
+  const recent=kind==='7d';
+  const type=recent?'time7d':'hard';
+  const words=trackMatchWords({type}).sort(recent?
+    (a,b)=>trackWordTime(b)-trackWordTime(a):
+    (a,b)=>(b.srs?.lapses||0)-(a.srs?.lapses||0)||(a.srs?.box||1)-(b.srs?.box||1)||srsDue(a)-srsDue(b));
+  return startFreeReviewWithWords(words.slice(0,5),REVIEW_TRACK_TYPES[type]);
+}
 function gradeCurrent(g){
   const f=ui.flash;
   if(!f||!f.ids.length) return;
@@ -5132,7 +5587,7 @@ function renderFlash(){
   if(!state.words.length){
     box.innerHTML='<div class="empty-state">'+
       '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'+
-      '<div><b>还没有单词可复习</b><br>回到笔记，选中英文单词点「empower」存入表达库。</div></div>';
+      '<div><b>还没有单词可复习</b><br>回到笔记，选中英文单词点「empower」存入'+(isCommercialProduct()?'词库':'表达库')+'。</div></div>';
     return;
   }
   const sum=srsSummary();
@@ -5144,8 +5599,9 @@ function renderFlash(){
     (f.shared?'<div class="rv-stat"><div class="n">'+f.graded+' / '+f.total+'</div><div class="l">本轮进度</div></div>':'<div class="rv-stat"><div class="n">'+sum.fresh+'</div><div class="l">没练过</div></div>')+
     (firstShotCommercial()?'':'<div class="rv-stat ok"><div class="n">'+sum.done+'</div><div class="l">已掌握</div></div>')+
   '</div>';
-  const topHead=isFree&&typeof isCommercialProduct==='function'&&isCommercialProduct()
-    ?'<div class="free-banner">🧭 自由复习 · 自测不改主线到期日</div>'
+  const freeName=isCommercialProduct()?'自由练':'自由复习';
+  const topHead=isFree&&isCommercialProduct()
+    ?'<div class="free-banner">🧭 '+freeName+(f.freeLabel?' · '+esc(f.freeLabel):'')+' · 自测不改主线到期日</div>'
     :stats;
   if(!f.ids.length||f.idx>=f.ids.length){
     if(f.mode==='sample'){firstShotRenderPractice(box);return;}
@@ -5160,7 +5616,7 @@ function renderFlash(){
       body='<div class="big">🎉</div><b>现在没有到期的单词</b><div style="font-size:13px;color:var(--text2);line-height:1.7">'+nxtTxt+'</div>';
     }else{
       body=isFree
-        ?'<div class="big">🧭</div><b>本轮自由复习完成 · '+f.graded+' 个词</b><div style="font-size:12.5px;color:var(--text3);margin-top:4px">自由自测未改动任何主线到期日与复习计划</div>'
+        ?'<div class="big">🧭</div><b>本轮'+freeName+'完成 · '+f.graded+' 个词</b><div style="font-size:12.5px;color:var(--text3);margin-top:4px">自由自测未改动任何主线到期日与复习计划</div>'
         :'<div class="big">🎉</div><b>本轮复习完成 · '+f.graded+' 个词</b>';
       if(cands.length){
         body+='<div class="speak-rec">'+
@@ -5177,7 +5633,7 @@ function renderFlash(){
         '<div class="rv-actions">'+
           '<button class="btn primary" id="rvHome">结束，回首页</button>'+
           '<button class="btn" id="rvAgain">'+(isFree?'换一批自由练':'再练一轮')+'</button>'+
-          (isFree?'':'<button class="btn" id="rvPickSpeak">去表达库选词开口</button>')+
+          (isFree?'':'<button class="btn" id="rvPickSpeak">去'+(isCommercialProduct()?'词库':'表达库')+'选词开口</button>')+
         '</div>'+
         (isFree?'':'<div style="font-size:12px;color:var(--text3)">记忆曲线：1 → 3 → 7 → 15 → 30 天</div>')+
       '</div>';
@@ -5189,6 +5645,7 @@ function renderFlash(){
     });
     const ra=$('#rvAgain'); if(ra) ra.addEventListener('click',()=>{
       if(isFree){ if(typeof openFreeReviewModal==='function') openFreeReviewModal(); else{ buildReview('free'); renderFlash(); } }
+      else if(f.track)startTrackReview(f.track);
       else{ buildReview('due'); renderFlash(); }
     });
     const rp=$('#rvPickSpeak'); if(rp) rp.addEventListener('click',()=>{ ui.mode='words'; ui.selMode=true; ui.sel=[]; ui.wordFilter='all'; render(); });
@@ -5197,7 +5654,7 @@ function renderFlash(){
       if(!card) return;
       card.speakExcluded=!input.checked;
       if(f.shared) writeSharedReview(f);
-      else aStore(REVIEW_ROUND_KEY,JSON.stringify(f.round));
+      else if(!isFree||!isCommercialProduct())aStore(REVIEW_ROUND_KEY,JSON.stringify(f.round));
     }));
     const rg=$('#rvSpeakGo'); if(rg) rg.addEventListener('click',()=>{
       const ids=$$('[data-speak]:checked').map(el=>el.dataset.speak);
@@ -5258,12 +5715,12 @@ function renderFlash(){
   const sample=f.mode==='sample';
   const causeMode=dueMode&&f.mode!=='first'&&!sample&&personaIsExam();   /* 考试派错题重做才显示错因标记 */
   const selCauses=causeMode?errorCauseGet(w.id):[];
-  const reviewGuide='<div class="review-guide"><div class="review-guide-copy"><span class="review-guide-kicker">今日复习</span><b>'+(sample?'示例闪卡':f.mode==='first'?'首次复习':dueMode?'到期复习':'自由复习')+'</b><small>先回想，再点卡片翻开</small></div><strong>'+f.graded+' / '+total+'</strong></div>';
+  const reviewGuide='<div class="review-guide"><div class="review-guide-copy"><span class="review-guide-kicker">今日复习</span><b>'+(sample?'示例闪卡':f.mode==='first'?'首次复习':dueMode?'到期复习':freeName)+'</b><small>先回想，再点卡片翻开</small></div><strong>'+f.graded+' / '+total+'</strong></div>';
   box.innerHTML='<div class="rv-wrap">'+topHead+
     (f.shared?modes:reviewGuide)+
     '<div class="rv-bar"><i style="width:'+pct+'%"></i></div>'+
     '<div class="flash-wrap">'+
-      '<div class="flash-progress">'+(dueMode?'待复习':'自由复习')+'　'+pos+' / '+total+'</div>'+
+      '<div class="flash-progress">'+(dueMode?'待复习':freeName)+'　'+pos+' / '+total+'</div>'+
       '<div class="flash-scene"><div class="flash-card'+(f.flipped?' flipped':'')+'" id="flashCard">'+
         '<div class="flash-face flash-front"><div class="flash-term-row"><div class="flash-term">'+esc(w.term)+'</div>'+speakBtn(w.term,'','word')+
           '<button class="speak-btn follow-btn" data-wordfollow="'+esc(w.term)+'" aria-label="跟读这个单词"><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></button>'+
@@ -5468,7 +5925,16 @@ function openNoteOrganize(){
   if(!panel||!n)return;
   persistEditor();
   const words=noteLinkedWords(n.id);
-  if(summary)summary.textContent=words.length?'这篇笔记已关联 '+words.length+' 个表达。点词条可直接查看，完整整理仍在表达库中进行。':'这篇笔记暂时还没有关联表达。选中文字后点 empower，就能加入表达库。';
+  const library=isCommercialProduct()?'词库':'表达库';
+  if(summary)summary.textContent=words.length?'这篇笔记已关联 '+words.length+' 个表达。点词条可直接查看，完整整理仍在'+library+'中进行。':'这篇笔记暂时还没有关联表达。选中文字后点 empower，就能加入'+library+'。';
+  if(isCommercialProduct()){
+    $('#noteOrganizeWordsBtn').textContent='打开词库';
+    $('#noteOrganizeFlashBtn').hidden=true;
+    const ready=words.some(w=>!aPending(w)),pin=$('#noteOrganizePinBtn');
+    $('#noteOrganizeFreeBtn').disabled=!ready;
+    pin.disabled=!ready;
+    pin.textContent=noteReviewTrack(n.id)?'✓ 已在每日复习':'加入每日复习';
+  }
   if(list){
     list.innerHTML=words.length?words.map(w=>'<button class="note-organize-word" type="button" data-note-organize-word="'+esc(w.id)+'"><span>'+esc(w.term)+'</span><small>'+esc((w.definition||'待补释义').split('\n')[0])+'</small></button>').join(''):'<div class="note-organize-empty">还没有关联表达</div>';
   }
@@ -6534,6 +7000,7 @@ function syncEditorBar(){
   $('#btnEmpower').textContent=words.length?'查看词卡':'加入词库';
   $('#edSpeak').hidden=!ready.length;
   $('#edWrite').hidden=!ready.length;
+  $('#edFlash').hidden=!isCommercialProduct()||!ready.length;
   $('#edQuickUndo').hidden=!editorUndoLabel;
   $('#edClipboardActions').hidden=!editorUndoLabel;
   placePill();
@@ -6659,6 +7126,11 @@ function initEditorBar(){
   $('#edWrite').onclick=()=>{
     const {ready}=editorEmpowerTarget();
     $('#edClearSelection').click();if(ready.length)aOpenWriteWith(ready.slice(0,8));
+  };
+  if(isCommercialProduct())$('#edFlash').onclick=()=>{
+    const {ready}=editorEmpowerTarget();
+    $('#edClearSelection').click();
+    if(ready.length)startFreeReviewWithWords(ready,'选中表达');
   };
 }
 
@@ -13504,7 +13976,7 @@ function aImageStatsFromStorage(storage){
 }
 /* 登录凭证（含会话 token、邮箱）永不进备份，导出时一律剔除 */
 const SENSITIVE_BACKUP_KEYS=['english-notes-account-v1'];
-const BACKUP_COMMERCIAL_PREFS=['en-tts-playback-speed-v1','en-tts-preview-source-v1','en-tts-commercial-source-v1','en-default-home-v1','en-note-light-tip-v1','en-daily-round-v1'];
+const BACKUP_COMMERCIAL_PREFS=['en-tts-playback-speed-v1','en-tts-preview-source-v1','en-tts-commercial-source-v1','en-default-home-v1','en-note-light-tip-v1','en-daily-round-v1',TABBAR_FOLDED_KEY,REVIEW_TRACKS_KEY];
 function aBackupKeys(){
   const out={};
   for(let i=0;i<localStorage.length;i++){
@@ -14039,13 +14511,13 @@ function todayAiDialogue(){
   else toast('还没有可练的词，先去攒几个表达','warn');
 }
 const PRACTICE_REGISTRY=[
-  {id:'free',icon:'🧭',title:'自由复习',desc:'按时间/文件夹/标签随心挑词自测，不改主线到期日',run:()=>openFreeReviewModal()},
+  {id:'free',icon:'🧭',title:'自由练',desc:'按时间/文件夹/标签随心挑词自测，不改主线到期日',run:()=>openFreeReviewModal()},
   {id:'recall',icon:'🎬',title:'场景回想',desc:'看场景先想英文 · 练主动提取',run:()=>aStartRecall()},
   {id:'flash',icon:'🗂️',title:'英文闪卡',desc:'轻量自测记忆 · 不清全库队列',run:()=>{if(typeof firstShotCommercial==='function'&&firstShotCommercial()&&typeof openSharedReview==='function')openSharedReview('flash');else{ui.mode='flash';ui.flash=null;render();}}},
   {id:'write',icon:'✍️',title:'写作练习',desc:'用学过的表达写句 · AI 批改',run:()=>openWriteModal()},
   {id:'ai',icon:'💬',title:'AI 对话',desc:'围绕刚学表达真实开口几轮',run:()=>todayAiDialogue()},
   {id:'batch',icon:'🗓️',title:'批量情景对话',desc:'按组挑选今天想用的场景',run:()=>batchOpen()},
-  {id:'words',icon:'📅',title:'按日期回看',desc:'按收录时间翻看近期表达',run:()=>aOpenWords('all')},
+  {id:'words',icon:'📅',title:'按日期回看',desc:'在词库按收录日期回看表达',run:()=>aOpenWords('all')},
   {id:'favorites',icon:'⭐',title:'收藏对话',desc:'回看练过的好句子与对话',run:()=>aiOpenFavorites()},
   {id:'add',icon:'➕',title:'手动添加表达',desc:'直接记下一句新词或整句表达',run:()=>aNewWord()},
   {id:'backup',icon:'💾',title:'完整备份',desc:'随时导出或恢复全部学习数据',run:()=>aOpenBackup()},
@@ -14056,29 +14528,33 @@ const PRACTICE_REGISTRY=[
 function renderCommercialToday(box){
   $('#paneTitle').textContent='练习';$('#btnNewNote').style.display='none';
   const examView=personaIsExam();
-  const pending=state.words.filter(aPending),due=dueList(),inboxN=ocrInboxRead().length,organizeN=pending.length+inboxN;
+  const organizeN=state.words.filter(aPending).length+ocrInboxRead().length;
   const slide=ui.practiceSlide===1?1:0;
-  const roundGoal=due.length?Math.min(due.length,5):0;
-  const roundHint=examView
-    ?(roundGoal?'挑了 '+roundGoal+' 个重点错题，先练这一小轮就好':'错题队列轻松，随时可以切去「练别的」')
-    :(roundGoal?'今天只需过 '+roundGoal+' 个表达的一小轮，不要求清空全库':'今天暂无必刷任务，可以去「练别的」挑一项轻松练');
-  const dTrack=typeof dailyTrackRead==='function'?dailyTrackRead():{ids:[],freeCount:0};
-  const dailyDone=dTrack.ids.length;
-  const readyWords=state.words.filter(w=>!aPending(w));
-  const masteredN=readyWords.filter(w=>w.mastered).length;
-  const attempts=(typeof aData!=='undefined'&&Array.isArray(aData.attempts))?aData.attempts:[];
-  const indepN=attempts.filter(x=>x&&x.result==='independent').length;
-  const tracks=[
-    {label:'今日一小轮',val:dailyDone>=5?'今日一小轮达成 ✓（已练 '+dailyDone+' 个）':'今日已练 '+dailyDone+' / 5 个',pct:Math.min(100,Math.round(dailyDone/5*100)),cls:'is-daily'},
-    {label:'表达掌握度',val:'已掌握 '+masteredN+' / '+readyWords.length+' 个',pct:readyWords.length?Math.round(masteredN/readyWords.length*100):0,cls:'is-mastery'},
-    {label:'真实开口输出',val:'累计输出 '+attempts.length+' 次 · 独立用出 '+indepN+' 次',pct:Math.min(100,attempts.length?Math.max(12,Math.round(indepN/attempts.length*100)):0),cls:'is-output'}
-  ];
-  const tracksHtml='<div class="practice-tracks">'+tracks.map(t=>
-    '<div class="ptrack '+t.cls+'">'+
-      '<div class="ptrack-head"><span>'+t.label+'</span><b>'+esc(t.val)+'</b></div>'+
-      '<div class="ptrack-bar"><i class="ptrack-fill" style="width:'+t.pct+'%"></i></div>'+
-    '</div>'
-  ).join('')+'</div>';
+  const tracks=reviewTracksRead(),dailyDone=dailyTrackRead().ids.length;
+  const dailyStatus='今日已练 '+dailyDone+' / 5';
+  const addTrack=tracks.length<REVIEW_TRACK_LIMIT?
+    '<button class="th-btn" type="button" id="thAddTrack">＋ 添加主题</button>':'';
+  const reviewContent=tracks.length?
+    '<div class="track-list">'+tracks.map((track,index)=>{
+      const due=trackDueWords(track).length;
+      const label=esc(track.label);
+      return '<div class="track-row">'+
+        '<div class="track-copy"><div><b>'+label+'</b><span class="track-type">'+REVIEW_TRACK_TYPES[track.type]+'</span></div>'+
+        '<small>'+(due?'本轮可练 '+Math.min(due,5)+' 个':'本主题暂已练完 ✓')+'</small></div>'+
+        '<button class="th-btn primary" type="button" data-track-start="'+index+'"'+(index===0?' id="thStart"':'')+'>练一轮</button>'+
+        '<button class="track-del" type="button" data-track-del="'+esc(track.id)+'" aria-label="移除主题 '+label+'">×</button>'+
+      '</div>';
+    }).join('')+'</div>'+(addTrack?'<div class="th-actions">'+addTrack+'</div>':''):
+    '<p class="practice-sub">'+(examView?'错题一小轮':'近期积累')+'</p>'+
+    '<div class="practice-tracks"><div class="ptrack is-daily">'+
+      '<div class="ptrack-head"><span>今日一小轮</span><b>'+dailyStatus+' 个</b></div>'+
+      '<div class="ptrack-bar" role="progressbar" aria-label="今日一小轮" aria-valuemin="0" aria-valuemax="5" aria-valuenow="'+Math.min(dailyDone,5)+'">'+
+        '<i class="ptrack-fill" style="width:'+Math.min(dailyDone*20,100)+'%"></i></div>'+
+    '</div></div>'+
+    '<div class="th-actions">'+
+      '<button class="th-btn primary" type="button" id="thStart">'+(examView?'开始错题一小轮':'开始今日一小轮')+'</button>'+
+      addTrack+
+    '</div>';
   const gridHtml=PRACTICE_REGISTRY.map(item=>
     '<button class="p-card'+(item.soon?' is-soon':'')+'" type="button" data-pact="'+item.id+'">'+
       '<div class="p-card-top"><span class="p-ico" aria-hidden="true">'+item.icon+'</span>'+(item.soon?'<span class="p-soon-tag">备选·即将</span>':'')+'</div>'+
@@ -14089,20 +14565,24 @@ function renderCommercialToday(box){
   box.innerHTML=
     '<div class="practice-stage'+(slide===1?' is-slide-1':'')+'" id="practiceStage">'+
       '<div class="practice-track" id="practiceTrack">'+
-        '<section class="practice-slide" data-pslide="0" aria-label="今日一小轮">'+
+        '<section class="practice-slide" data-pslide="0" aria-label="我的复习">'+
           firstOwnCalloutHTML()+
+          (organizeN?'<button class="organize-strip" type="button" id="thOrganize">待整理 '+organizeN+' 个表达 · 点击处理 →</button>':'')+
           '<div class="today-hero practice-hero">'+
-            '<div class="th-kicker">每日轻量主线</div>'+
-            '<div class="th-title">今日一小轮</div>'+
-            '<p class="practice-sub">'+esc(roundHint)+'</p>'+
-            '<div id="practiceTracksSlot">'+tracksHtml+'</div>'+
-            '<div class="th-actions">'+
-              '<button class="th-btn primary" type="button" id="thStart">'+(examView?'开始错题一小轮':'开始今日一小轮')+'</button>'+
-              '<button class="th-btn" type="button" id="thFreeReview">自由复习</button>'+
-              (organizeN?'<button class="th-btn" type="button" id="thOrganize">待整理 '+organizeN+'</button>':'')+
+            '<div class="practice-review-head"><h3 class="th-title">我的复习</h3>'+
+              (tracks.length?'<span>已开 '+tracks.length+' / '+REVIEW_TRACK_LIMIT+' · '+dailyStatus+'</span>':'')+
+            '</div>'+
+            reviewContent+
+          '</div>'+
+          '<div class="quick-free-bar">'+
+            '<h3>⚡ 自由热身（不改复习进度）</h3>'+
+            '<div class="quick-free-actions">'+
+              '<button class="btn" type="button" data-qfree="random5">随机 5 个</button>'+
+              '<button class="btn" type="button" data-qfree="7d">最近 7 天</button>'+
+              '<button class="btn" type="button" data-qfree="hard">易错词</button>'+
+              '<button class="btn" type="button" id="thFreeReview">更多筛选…</button>'+
             '</div>'+
           '</div>'+
-          (aRead(A_TASK_KEY,null)?'<div class="practice-resume"><button class="btn" id="aResumeGpt" type="button">继续未完成的 ChatGPT 练习</button></div>':'')+
           '<button class="practice-peek" id="practicePeekBtn" type="button">'+
             '<span class="pp-dots"><i></i><b></b></span>'+
             '<span>想换种练法？左滑或点我看「练别的」 →</span>'+
@@ -14118,13 +14598,21 @@ function renderCommercialToday(box){
       '</div>'+
     '</div>';
   bindFirstOwnStart();
-  const thStart=$('#thStart');
-  if(thStart)thStart.onclick=()=>{if(firstReviewStart())return;ui.mode='flash';ui.flash=null;render();};
-  const thFree=$('#thFreeReview');
-  if(thFree)thFree.onclick=()=>{if(typeof openFreeReviewModal==='function')openFreeReviewModal();};
-  const thOrganize=$('#thOrganize');
-  if(thOrganize)thOrganize.onclick=()=>{if(inboxN)ocrInboxShow();else aOpenWords('pending');};
-  if($('#aResumeGpt'))$('#aResumeGpt').onclick=()=>{const task=aRead(A_TASK_KEY,null);const words=state.words.filter(w=>task&&task.wordIds.includes(w.id));openAiPackPractice(words);};
+  if(!tracks.length)$('#thStart').onclick=()=>{
+    if(firstReviewStart())return;
+    ui.mode='flash';ui.flash=null;render();
+  };
+  $$('[data-track-start]',box).forEach(button=>button.onclick=()=>{
+    if(button.id==='thStart'&&firstReviewStart())return;
+    startTrackReview(tracks[Number(button.dataset.trackStart)]);
+  });
+  $$('[data-track-del]',box).forEach(button=>button.onclick=()=>{
+    if(reviewTracksRemove(button.dataset.trackDel))render();
+  });
+  const add=$('#thAddTrack'); if(add)add.onclick=openTrackCreateModal;
+  $('#thFreeReview').onclick=openFreeReviewModal;
+  const organize=$('#thOrganize'); if(organize)organize.onclick=commercialOpenOrganize;
+  $$('[data-qfree]',box).forEach(button=>button.onclick=()=>startQuickFreeReview(button.dataset.qfree));
   const setSlide=idx=>{
     ui.practiceSlide=idx===1?1:0;
     const st=$('#practiceStage');
@@ -16691,6 +17179,221 @@ function firstOwnInit(){
     setTimeout(()=>firstOwnLoginClosed(true),0);
   }
 }
+/* ============ 商业版导航、搜索和练习入口 ============ */
+const commercialNarrowPane=window.matchMedia('(max-width: 767px)');
+
+function placeCommercialScope(){
+  const scope=$('#btnScopeMenu');
+  const anchor=ui.mode==='edit'&&commercialNarrowPane.matches?$('#btnHistUndo'):$('#btnTopSearch');
+  if(scope.nextElementSibling!==anchor)anchor.before(scope);
+}
+
+function openCommercialWords(filter='all'){
+  if(ui.mode==='edit')persistEditor();
+  Object.assign(ui,{note:null,tag:null,wordTag:'',wordNote:'',sideOpen:false});
+  aOpenWords(filter);
+}
+
+function openScopeMenu(){
+  const selectFolder=folder=>{
+    if(ui.mode==='edit')persistEditor();
+    Object.assign(ui,{folder,mode:'list',note:null,tag:null,sideOpen:false});
+    render();
+  };
+  const isSelected=id=>ui.mode!=='words'&&ui.folder===id?'✓ ':'';
+  const items=[
+    {text:isSelected('all')+'📒 全部笔记（'+state.notes.length+' 篇）',act:()=>selectFolder('all')},
+    ...state.folders.map(f=>({
+      text:isSelected(f.id)+'📁 '+f.name+'（'+state.notes.filter(n=>n.folderId===f.id).length+' 篇）',
+      act:()=>selectFolder(f.id)
+    }))
+  ];
+  if(ui.mode!=='words'&&state.folders.some(f=>f.id===ui.folder)){
+    items.push({text:'⚙️ 管理当前文件夹',act:()=>openFolderMenu(ui.folder)});
+  }
+  items.push({text:'＋ 新建文件夹',act:()=>$('#btnNewFolder').click()});
+  const wordsIndex=items.length;
+  items.push(
+    {text:(ui.mode==='words'?'✓ ':'')+'📚 词库（共 '+state.words.length+' 个）',act:()=>openCommercialWords()},
+    {text:'取消',cancel:true}
+  );
+  openRowMenu('笔记与词库',items);
+  $('#rowMenuBody [data-rmi="'+wordsIndex+'"]').dataset.scopeWords='1';
+}
+
+function noteReviewTrack(noteId){
+  return reviewTracksRead().find(track=>track.type==='note'&&track.refId===noteId);
+}
+
+function toggleNoteReviewTrack(note){
+  const existing=noteReviewTrack(note.id);
+  const ok=existing?reviewTracksRemove(existing.id):
+    reviewTracksAdd({type:'note',refId:note.id,label:note.title||'无标题'});
+  if(ok)toast(existing?'已移出每日复习':'已加入每日复习');
+  return ok;
+}
+
+function wordsPracticeItems(words,label){
+  return [
+    {text:'🗂️ 闪卡速刷（不改复习进度）',act:()=>startFreeReviewWithWords(words,label)},
+    {text:'💬 AI 对话',act:()=>openAiPackPractice(words.slice(0,8))},
+    {text:'✍️ 造句写作',act:()=>aOpenWriteWith(words.slice(0,8))}
+  ];
+}
+
+function openNotePracticeMenu(noteId){
+  const note=state.notes.find(n=>n.id===noteId);
+  if(!note)return;
+  const ready=noteLinkedWords(note.id).filter(w=>!aPending(w));
+  if(!ready.length){toast('这篇笔记还没有可练的表达','warn');return;}
+  const title='「'+(note.title||'无标题')+'」';
+  const pinText=noteReviewTrack(note.id)?'✓ 已在每日复习（点此移除）':'📅 加入每日复习';
+  openRowMenu(title+' · '+ready.length+' 个表达',[
+    ...wordsPracticeItems(ready,title),
+    {text:pinText,act:()=>toggleNoteReviewTrack(note)},
+    {text:'取消',cancel:true}
+  ]);
+}
+
+function openWordsPracticeMenu(words,label){
+  const ready=words.filter(w=>!aPending(w));
+  if(!ready.length){toast('所选表达待整理，整理后就能练','warn');return;}
+  openRowMenu(label+' · '+ready.length+' 个表达',[
+    ...wordsPracticeItems(ready,label),
+    {text:'取消',cancel:true}
+  ]);
+}
+
+function commercialOpenOrganize(){
+  if(ocrInboxRead().length)ocrInboxShow();
+  else openCommercialWords('pending');
+}
+
+function trackCreateSelection(){
+  const type=$('#trackCreateType').value,ref=$('#trackCreateRef');
+  const hasRef=type==='note'||type==='tag';
+  return {type,refId:hasRef?ref.value:'',label:hasRef?ref.selectedOptions[0]?.textContent:REVIEW_TRACK_TYPES[type]};
+}
+
+function syncTrackCreatePreview(){
+  const track=trackCreateSelection();
+  const matched=trackMatchWords(track);
+  $('#trackCreatePreview').textContent='匹配 '+matched.length+' 个表达 · 到期 '+matched.filter(isDue).length+' 个';
+  $('#trackCreateSave').disabled=!track.label;
+}
+
+function syncTrackCreateScope(){
+  const type=$('#trackCreateType').value,hasRef=type==='note'||type==='tag';
+  $('#trackCreateRefField').hidden=!hasRef;
+  $('#trackCreateRefLabel').textContent=type==='note'?'笔记':'标签';
+  const options=type==='note'?state.notes.map(n=>[n.id,n.title||'无标题']):tagNames().map(tag=>[tag,tag]);
+  const ref=$('#trackCreateRef');
+  ref.replaceChildren();
+  if(hasRef){
+    for(const [value,label] of options)ref.append(new Option(label,value));
+  }
+  syncTrackCreatePreview();
+}
+
+function openTrackCreateModal(){
+  const modal=$('#trackCreateModal');
+  $('#trackCreateType').value=state.notes.length?'note':'time7d';
+  syncTrackCreateScope();
+  modal.hidden=false;
+  modal.classList.add('show');
+  $('#trackCreateClose').focus();
+}
+
+function closeTrackCreateModal(){
+  const modal=$('#trackCreateModal');
+  modal.classList.remove('show');
+  modal.hidden=true;
+  $('#thAddTrack')?.focus();
+}
+
+function bindCommercialUi(){
+  if(!isCommercialProduct())return;
+  commercialNarrowPane.addEventListener('change',placeCommercialScope);
+  $('#btnTabFold').onclick=()=>{
+    if(tabbarFoldedSet(!tabbarFoldedGet()))syncTabbar();
+  };
+  $('#btnScopeMenu').onclick=openScopeMenu;
+
+  const search=$('#globalSearch'),clear=$('#searchClear');
+  clear.addEventListener('click',()=>{ui.searchOpen=false;},true);
+  search.addEventListener('input',e=>{
+    if(!ui.searchOpen||search.value.trim())return;
+    e.stopImmediatePropagation();
+    ui.search='';
+    renderSearch();
+  },true);
+  $('#btnTopSearch').onclick=()=>{
+    if(ui.searchOpen){clear.click();return;}
+    if(ui.mode==='edit')persistEditor();
+    ui.prevMode=ui.mode;
+    Object.assign(ui,{mode:'search',searchOpen:true,search:'',selMode:false,sel:[]});
+    search.value='';
+    render();
+    search.focus();
+  };
+
+  document.addEventListener('click',e=>{
+    const batch=e.target.closest('[data-batch="practice"]');
+    if(batch){
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      const sel=state.words.filter(w=>ui.sel.includes(w.id));
+      if(sel.length)openWordsPracticeMenu(sel,'已选表达');
+      else toast('先在卡片上点选单词','warn');
+      return;
+    }
+    const note=e.target.closest('[data-note-practice]');
+    if(note){
+      e.stopPropagation();
+      openNotePracticeMenu(note.dataset.notePractice);
+      return;
+    }
+    const action=e.target.closest('[data-search-act]')?.dataset.searchAct;
+    if(action==='words')openCommercialWords();
+    else if(action==='organize')commercialOpenOrganize();
+  },true);
+  $('#noteList').addEventListener('touchstart',e=>{
+    if(e.target.closest('[data-note-practice]'))e.stopImmediatePropagation();
+  },{capture:true,passive:true});
+
+  $('#noteOrganizeFreeBtn').onclick=()=>{
+    const note=state.notes.find(n=>n.id===ui.note);
+    if(note)startFreeReviewWithWords(noteLinkedWords(note.id),note.title||'无标题');
+  };
+  $('#noteOrganizePinBtn').onclick=()=>{
+    const note=state.notes.find(n=>n.id===ui.note);
+    if(note&&toggleNoteReviewTrack(note))openNoteOrganize();
+  };
+
+  const modal=$('#trackCreateModal');
+  $('#trackCreateClose').onclick=closeTrackCreateModal;
+  modal.addEventListener('click',e=>{if(e.target===modal)closeTrackCreateModal();});
+  modal.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.stopPropagation();closeTrackCreateModal();}
+  });
+  $('#trackCreateType').onchange=syncTrackCreateScope;
+  $('#trackCreateRef').onchange=syncTrackCreatePreview;
+  modal.querySelector('form').addEventListener('submit',e=>{
+    e.preventDefault();
+    const track=trackCreateSelection();
+    if(track.label&&reviewTracksAdd(track)){
+      closeTrackCreateModal();
+      render();
+      $('#thAddTrack, #thStart')?.focus();
+    }
+  });
+
+  const freeModal=$('#freeReviewModal');
+  freeModal.setAttribute('aria-label','自由练');
+  $('.wm-head b',freeModal).textContent='🧭 自由练';
+  $('#frClose').setAttribute('aria-label','关闭自由练');
+  $('#frStartBtn').textContent='开始自由练';
+}
 /* ============ 启动 ============ */
 state=migrate(load());
 try{accountInit();}catch(e){console.error('账号模块初始化失败',e);}
@@ -16709,6 +17412,7 @@ try{ applyLookPrefs(); }catch(e){ console.error('外观偏好应用失败',e); }
 // Preserve existing highlights on upgrade.
 if(!localStorage.getItem(LS_KEY)) save();
 try{bindEvents();}catch(e){console.error('界面事件绑定失败',e);}
+try{if(typeof bindCommercialUi==='function')bindCommercialUi();}catch(e){console.error('商业版界面绑定失败',e);}
 try{personaBind();}catch(e){console.error('学习身份绑定失败',e);}
 try{onboardingInit();}catch(e){console.error('新手引导初始化失败',e);}
 try{initFeedback();}catch(e){console.error('意见反馈初始化失败',e);}
