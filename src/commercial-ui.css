@@ -1,0 +1,310 @@
+/* 商业版浮动导航、笔记和练习页 */
+body.commercial-shell {
+  --commercial-nav-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  --commercial-nav-left: max(12px, env(safe-area-inset-left, 0px));
+  --commercial-nav-right: max(12px, env(safe-area-inset-right, 0px));
+}
+body.commercial-shell #tabbar {
+  left: 50%;
+  right: auto;
+  bottom: var(--commercial-nav-bottom);
+  transform: translateX(-50%);
+  width: max-content;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  gap: 5px;
+}
+body.commercial-shell #tabbar.folded {
+  left: var(--commercial-nav-left);
+  transform: none;
+}
+body.commercial-shell #tabbar.folded .tab-item,
+body.commercial-shell #tabbar .tab-item .icon {
+  display: none;
+}
+body.commercial-shell #tabbar .tab-item,
+body.commercial-shell #btnTabFold {
+  flex: none;
+  min-height: 44px;
+  border: 1px solid var(--s5);
+  border-radius: 24px;
+  background: var(--bar-bg);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+}
+body.commercial-shell #tabbar .tab-item {
+  flex-direction: row;
+  gap: 4px;
+  padding: 0 clamp(8px, 3vw, 18px);
+  font-size: 13px;
+  white-space: nowrap;
+}
+body.commercial-shell #tabbar .tab-item.on {
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+body.commercial-shell #btnTabFold {
+  order: 0;
+  width: 34px;
+  font-size: 20px;
+  line-height: 1;
+}
+body.commercial-shell #tabbar.folded #btnTabFold {
+  width: 44px;
+}
+body.commercial-shell #tabbar .tab-dot {
+  top: 4px;
+  right: 5px;
+}
+body.commercial-shell.mode-edit #tabbar {
+  display: none;
+}
+
+body.commercial-shell .pane-header {
+  border-bottom: 0;
+}
+body.commercial-shell #btnScopeMenu {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 6px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-weight: 650;
+  font-size: 15px;
+}
+body.commercial-shell .editor-header:has(#btnScopeMenu) .hdr-spacer {
+  flex: none;
+}
+body.commercial-shell #paneNoteSeg,
+body.commercial-shell #btnScopeMenu[hidden],
+body.commercial-shell #paneTitle[hidden],
+body.commercial-shell .global-search,
+body.commercial-shell #noteOrganizeFlashBtn,
+body.commercial-shell #edFlash[hidden],
+body.commercial-shell #trackCreateModal[hidden],
+body.commercial-shell #trackCreateRefField[hidden] {
+  display: none;
+}
+body.commercial-shell .global-search.open {
+  display: flex;
+  margin: 0 10px 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--sep);
+  border-radius: 12px;
+  background: var(--s1);
+}
+body.commercial-shell .global-search input::-webkit-search-cancel-button {
+  display: none;
+}
+body.commercial-shell .search-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+body.commercial-shell .search-shortcuts .btn {
+  border-radius: 999px;
+}
+body.commercial-shell.mode-list #noteList {
+  padding-bottom: calc(var(--commercial-nav-bottom) + 112px);
+}
+body.commercial-shell.mode-list.tabbar-folded #noteList {
+  padding-bottom: calc(var(--commercial-nav-bottom) + 68px);
+}
+body.commercial-shell.mode-list #btnNewNote {
+  position: fixed;
+  z-index: 89;
+  right: var(--commercial-nav-right);
+  bottom: calc(var(--commercial-nav-bottom) + 56px);
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: var(--shadow-lg);
+  color: #fff;
+}
+body.commercial-shell.mode-list.tabbar-folded #btnNewNote {
+  bottom: var(--commercial-nav-bottom);
+}
+body.commercial-shell:not(.mode-list) #btnNewNote {
+  display: none !important;
+}
+body.commercial-shell .ni-meta {
+  flex-wrap: wrap;
+}
+body.commercial-shell .ni-practice-chip {
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--accent-fg);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+body.commercial-shell .ni-practice-chip:hover {
+  background: var(--hover-soft);
+}
+body.commercial-shell .note-organize-actions {
+  flex-wrap: wrap;
+}
+body.commercial-shell .batch-bar {
+  bottom: calc(var(--commercial-nav-bottom) + 48px);
+}
+body.commercial-shell.tabbar-folded .batch-bar {
+  bottom: calc(var(--commercial-nav-bottom) + 44px);
+}
+
+body.commercial-shell .practice-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+body.commercial-shell .practice-review-head span {
+  color: var(--text2);
+  font-size: 12px;
+}
+body.commercial-shell .track-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+body.commercial-shell .track-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid var(--sep);
+  border-radius: 12px;
+  background: var(--s1);
+}
+body.commercial-shell .track-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+body.commercial-shell .track-copy b {
+  font-size: 14px;
+}
+body.commercial-shell .track-type {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: var(--s3);
+  color: var(--text2);
+  font-size: 11px;
+}
+body.commercial-shell .track-copy small {
+  display: block;
+  margin-top: 3px;
+  color: var(--text2);
+}
+body.commercial-shell .track-row .th-btn {
+  padding: 0 9px;
+  min-height: 40px;
+  white-space: nowrap;
+}
+body.commercial-shell .track-del {
+  width: 34px;
+  min-height: 40px;
+  border-radius: 9px;
+  color: var(--text2);
+  font-size: 20px;
+}
+body.commercial-shell .track-del:hover {
+  background: var(--hover-soft);
+}
+body.commercial-shell .organize-strip,
+body.commercial-shell .quick-free-bar {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--sep);
+  border-radius: 13px;
+  background: var(--s1);
+  color: var(--text);
+}
+body.commercial-shell .organize-strip {
+  min-height: 42px;
+  margin-bottom: 10px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 650;
+}
+body.commercial-shell .quick-free-bar {
+  margin-top: 12px;
+}
+body.commercial-shell .quick-free-bar h3 {
+  margin-bottom: 7px;
+  font-size: 13px;
+}
+body.commercial-shell .quick-free-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+body.commercial-shell .quick-free-actions .btn {
+  padding: 5px 10px;
+  min-height: 36px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+body.commercial-shell #trackCreateModal .modal-card {
+  max-width: 480px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* 暖纸书房的深底文字。浅色卡片沿用原来的纸色变量。 */
+html[data-theme="study"] body.commercial-shell {
+  --study-on-dark: #f3eadb;
+  --study-muted-on-dark: #c5baa6;
+  --study-soft-on-dark: #9e9381;
+  --study-accent-on-dark: #8fb4e8;
+}
+html[data-theme="study"] body.commercial-shell :is(
+  .pane-header, #paneTitle, #btnScopeMenu, .ni-title,
+  #noteTitle, #noteBody, #noteBody .nh, #btnTabFold, .practice-slide-title
+) {
+  color: var(--study-on-dark);
+}
+html[data-theme="study"] body.commercial-shell :is(
+  .ni-snippet, .empty-state, .sr-group-title, .batch-info, #tabbar .tab-item
+) {
+  color: var(--study-muted-on-dark);
+}
+html[data-theme="study"] body.commercial-shell :is(.empty-state b, .sr-group-title b) {
+  color: var(--study-on-dark);
+}
+html[data-theme="study"] body.commercial-shell :is(.ni-meta, .ni-pin, .sr-group-title span) {
+  color: var(--study-soft-on-dark);
+}
+html[data-theme="study"] body.commercial-shell .ni-pin {
+  opacity: 1;
+}
+html[data-theme="study"] body.commercial-shell :is(
+  .ni-pin.on, .ni-pin:hover, .ni-pinmark, .ni-practice-chip, #tabbar .tab-item.on
+) {
+  color: var(--study-accent-on-dark);
+}
+html[data-theme="study"] body.commercial-shell .note-item:hover,
+html[data-theme="study"] body.commercial-shell .ni-practice-chip:hover {
+  background-color: rgba(243,234,219,.09);
+}
+html[data-theme="study"] body.commercial-shell .note-item.active {
+  background-color: rgba(243,234,219,.15);
+}
+html[data-theme="study"] body.commercial-shell .hdr-pill-btn {
+  color: var(--text);
+}

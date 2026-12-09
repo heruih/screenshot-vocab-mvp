@@ -237,7 +237,7 @@ export async function testFirstShot({loadPage,evaluate,cdp}){
     click('[data-tab="list"]');
     await new Promise(resolve=>setTimeout(resolve,520));
     check(!$('.coach-bubble'),'商业版笔记页不弹介绍提示');
-    click('#paneNoteSeg [data-noteseg="words"]');
+    click('#btnScopeMenu'); click('#rowMenuBody [data-scope-words]');
     await new Promise(resolve=>setTimeout(resolve,520));
     check(!$('.coach-bubble'),'商业版表达库页不弹介绍提示');
     pwaPlatform=()=>({ios:true,android:false});

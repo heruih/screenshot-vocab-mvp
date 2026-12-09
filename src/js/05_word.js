@@ -88,6 +88,7 @@ function syncEditorBar(){
   $('#btnEmpower').textContent=words.length?'查看词卡':'加入词库';
   $('#edSpeak').hidden=!ready.length;
   $('#edWrite').hidden=!ready.length;
+  $('#edFlash').hidden=!isCommercialProduct()||!ready.length;
   $('#edQuickUndo').hidden=!editorUndoLabel;
   $('#edClipboardActions').hidden=!editorUndoLabel;
   placePill();
@@ -213,6 +214,11 @@ function initEditorBar(){
   $('#edWrite').onclick=()=>{
     const {ready}=editorEmpowerTarget();
     $('#edClearSelection').click();if(ready.length)aOpenWriteWith(ready.slice(0,8));
+  };
+  if(isCommercialProduct())$('#edFlash').onclick=()=>{
+    const {ready}=editorEmpowerTarget();
+    $('#edClearSelection').click();
+    if(ready.length)startFreeReviewWithWords(ready,'选中表达');
   };
 }
 

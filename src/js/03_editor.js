@@ -181,6 +181,70 @@ function startFreeReview(opts){
   render();
   return true;
 }
+function trackWordTime(w){
+  return w.createdAt||w.updatedAt||0;
+}
+function trackMatchWords(track){
+  if(track.type==='note')return noteLinkedWords(track.refId).filter(w=>!aPending(w));
+  const recent=Date.now()-7*DAY;
+  return state.words.filter(w=>{
+    if(aPending(w))return false;
+    switch(track.type){
+      case 'tag': return !!w.tags?.includes(track.refId);
+      case 'time7d': return trackWordTime(w)>=recent;
+      case 'hard': return w.srs?.lapses>0||w.srs?.box<=2;
+      case 'due': return isDue(w);
+      default: return false;
+    }
+  });
+}
+function trackDueWords(track){
+  return trackMatchWords(track).filter(isDue);
+}
+function startTrackReview(track){
+  const due=trackDueWords(track);
+  if(!due.length){toast('这个主题暂时练完了，可换个主题或用下方自由热身');return;}
+  const previous=aRead(SHARED_REVIEW_KEY,{});
+  const dueIds=new Set(due.map(w=>w.id)),saved=previous.round;
+  let shared=null;
+  // A rated card can already be outside the due pool. Only check ungraded cards.
+  if(Array.isArray(saved)&&saved.length&&saved.length<=5&&
+      saved.every(card=>card&&Number.isInteger(card.reps)&&card.reps>=0)){
+    const idx=nextReviewIndex(saved);
+    const remaining=saved.slice(idx);
+    if(remaining.length&&remaining.every(card=>dueIds.has(card.id)))shared=previous;
+  }
+  if(!shared){
+    const round=buildReviewRound(due.map(w=>({id:w.id,reps:w.srs?.reps||0,due:srsDue(w)})))
+      .map(({id,reps})=>({id,reps}));
+    shared={round,preference:'auto',evidence:previous.evidence||{}};
+    if(!writeSharedReview({shared}))return;
+  }
+  setSharedReview(shared).track=track;
+  ui.mode='flash';ui.note=null;ui.sideOpen=false;
+  render();
+}
+function startFreeReviewWithWords(words,label){
+  const round=words.filter(w=>w&&!aPending(w)).map(w=>({id:w.id,reps:w.srs?.reps||0}));
+  if(!round.length){toast('当前范围没有可练的表达','warn');return false;}
+  if(ui.mode==='edit')persistEditor();
+  setReview('free',round).freeLabel=label;
+  ui.mode='flash';ui.note=null;ui.sideOpen=false;
+  render();
+  return true;
+}
+function startQuickFreeReview(kind){
+  if(kind==='random5'){
+    const {picked}=freeReviewFilterWords({time:'all',mastery:'all',folderId:'all',tag:'',limit:5,sort:'random'});
+    return startFreeReviewWithWords(picked,'随机 5 个');
+  }
+  const recent=kind==='7d';
+  const type=recent?'time7d':'hard';
+  const words=trackMatchWords({type}).sort(recent?
+    (a,b)=>trackWordTime(b)-trackWordTime(a):
+    (a,b)=>(b.srs?.lapses||0)-(a.srs?.lapses||0)||(a.srs?.box||1)-(b.srs?.box||1)||srsDue(a)-srsDue(b));
+  return startFreeReviewWithWords(words.slice(0,5),REVIEW_TRACK_TYPES[type]);
+}
 function gradeCurrent(g){
   const f=ui.flash;
   if(!f||!f.ids.length) return;
@@ -237,7 +301,7 @@ function renderFlash(){
   if(!state.words.length){
     box.innerHTML='<div class="empty-state">'+
       '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'+
-      '<div><b>还没有单词可复习</b><br>回到笔记，选中英文单词点「empower」存入表达库。</div></div>';
+      '<div><b>还没有单词可复习</b><br>回到笔记，选中英文单词点「empower」存入'+(isCommercialProduct()?'词库':'表达库')+'。</div></div>';
     return;
   }
   const sum=srsSummary();
@@ -249,8 +313,9 @@ function renderFlash(){
     (f.shared?'<div class="rv-stat"><div class="n">'+f.graded+' / '+f.total+'</div><div class="l">本轮进度</div></div>':'<div class="rv-stat"><div class="n">'+sum.fresh+'</div><div class="l">没练过</div></div>')+
     (firstShotCommercial()?'':'<div class="rv-stat ok"><div class="n">'+sum.done+'</div><div class="l">已掌握</div></div>')+
   '</div>';
-  const topHead=isFree&&typeof isCommercialProduct==='function'&&isCommercialProduct()
-    ?'<div class="free-banner">🧭 自由复习 · 自测不改主线到期日</div>'
+  const freeName=isCommercialProduct()?'自由练':'自由复习';
+  const topHead=isFree&&isCommercialProduct()
+    ?'<div class="free-banner">🧭 '+freeName+(f.freeLabel?' · '+esc(f.freeLabel):'')+' · 自测不改主线到期日</div>'
     :stats;
   if(!f.ids.length||f.idx>=f.ids.length){
     if(f.mode==='sample'){firstShotRenderPractice(box);return;}
@@ -265,7 +330,7 @@ function renderFlash(){
       body='<div class="big">🎉</div><b>现在没有到期的单词</b><div style="font-size:13px;color:var(--text2);line-height:1.7">'+nxtTxt+'</div>';
     }else{
       body=isFree
-        ?'<div class="big">🧭</div><b>本轮自由复习完成 · '+f.graded+' 个词</b><div style="font-size:12.5px;color:var(--text3);margin-top:4px">自由自测未改动任何主线到期日与复习计划</div>'
+        ?'<div class="big">🧭</div><b>本轮'+freeName+'完成 · '+f.graded+' 个词</b><div style="font-size:12.5px;color:var(--text3);margin-top:4px">自由自测未改动任何主线到期日与复习计划</div>'
         :'<div class="big">🎉</div><b>本轮复习完成 · '+f.graded+' 个词</b>';
       if(cands.length){
         body+='<div class="speak-rec">'+
@@ -282,7 +347,7 @@ function renderFlash(){
         '<div class="rv-actions">'+
           '<button class="btn primary" id="rvHome">结束，回首页</button>'+
           '<button class="btn" id="rvAgain">'+(isFree?'换一批自由练':'再练一轮')+'</button>'+
-          (isFree?'':'<button class="btn" id="rvPickSpeak">去表达库选词开口</button>')+
+          (isFree?'':'<button class="btn" id="rvPickSpeak">去'+(isCommercialProduct()?'词库':'表达库')+'选词开口</button>')+
         '</div>'+
         (isFree?'':'<div style="font-size:12px;color:var(--text3)">记忆曲线：1 → 3 → 7 → 15 → 30 天</div>')+
       '</div>';
@@ -294,6 +359,7 @@ function renderFlash(){
     });
     const ra=$('#rvAgain'); if(ra) ra.addEventListener('click',()=>{
       if(isFree){ if(typeof openFreeReviewModal==='function') openFreeReviewModal(); else{ buildReview('free'); renderFlash(); } }
+      else if(f.track)startTrackReview(f.track);
       else{ buildReview('due'); renderFlash(); }
     });
     const rp=$('#rvPickSpeak'); if(rp) rp.addEventListener('click',()=>{ ui.mode='words'; ui.selMode=true; ui.sel=[]; ui.wordFilter='all'; render(); });
@@ -302,7 +368,7 @@ function renderFlash(){
       if(!card) return;
       card.speakExcluded=!input.checked;
       if(f.shared) writeSharedReview(f);
-      else aStore(REVIEW_ROUND_KEY,JSON.stringify(f.round));
+      else if(!isFree||!isCommercialProduct())aStore(REVIEW_ROUND_KEY,JSON.stringify(f.round));
     }));
     const rg=$('#rvSpeakGo'); if(rg) rg.addEventListener('click',()=>{
       const ids=$$('[data-speak]:checked').map(el=>el.dataset.speak);
@@ -363,12 +429,12 @@ function renderFlash(){
   const sample=f.mode==='sample';
   const causeMode=dueMode&&f.mode!=='first'&&!sample&&personaIsExam();   /* 考试派错题重做才显示错因标记 */
   const selCauses=causeMode?errorCauseGet(w.id):[];
-  const reviewGuide='<div class="review-guide"><div class="review-guide-copy"><span class="review-guide-kicker">今日复习</span><b>'+(sample?'示例闪卡':f.mode==='first'?'首次复习':dueMode?'到期复习':'自由复习')+'</b><small>先回想，再点卡片翻开</small></div><strong>'+f.graded+' / '+total+'</strong></div>';
+  const reviewGuide='<div class="review-guide"><div class="review-guide-copy"><span class="review-guide-kicker">今日复习</span><b>'+(sample?'示例闪卡':f.mode==='first'?'首次复习':dueMode?'到期复习':freeName)+'</b><small>先回想，再点卡片翻开</small></div><strong>'+f.graded+' / '+total+'</strong></div>';
   box.innerHTML='<div class="rv-wrap">'+topHead+
     (f.shared?modes:reviewGuide)+
     '<div class="rv-bar"><i style="width:'+pct+'%"></i></div>'+
     '<div class="flash-wrap">'+
-      '<div class="flash-progress">'+(dueMode?'待复习':'自由复习')+'　'+pos+' / '+total+'</div>'+
+      '<div class="flash-progress">'+(dueMode?'待复习':freeName)+'　'+pos+' / '+total+'</div>'+
       '<div class="flash-scene"><div class="flash-card'+(f.flipped?' flipped':'')+'" id="flashCard">'+
         '<div class="flash-face flash-front"><div class="flash-term-row"><div class="flash-term">'+esc(w.term)+'</div>'+speakBtn(w.term,'','word')+
           '<button class="speak-btn follow-btn" data-wordfollow="'+esc(w.term)+'" aria-label="跟读这个单词"><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></button>'+
@@ -573,7 +639,16 @@ function openNoteOrganize(){
   if(!panel||!n)return;
   persistEditor();
   const words=noteLinkedWords(n.id);
-  if(summary)summary.textContent=words.length?'这篇笔记已关联 '+words.length+' 个表达。点词条可直接查看，完整整理仍在表达库中进行。':'这篇笔记暂时还没有关联表达。选中文字后点 empower，就能加入表达库。';
+  const library=isCommercialProduct()?'词库':'表达库';
+  if(summary)summary.textContent=words.length?'这篇笔记已关联 '+words.length+' 个表达。点词条可直接查看，完整整理仍在'+library+'中进行。':'这篇笔记暂时还没有关联表达。选中文字后点 empower，就能加入'+library+'。';
+  if(isCommercialProduct()){
+    $('#noteOrganizeWordsBtn').textContent='打开词库';
+    $('#noteOrganizeFlashBtn').hidden=true;
+    const ready=words.some(w=>!aPending(w)),pin=$('#noteOrganizePinBtn');
+    $('#noteOrganizeFreeBtn').disabled=!ready;
+    pin.disabled=!ready;
+    pin.textContent=noteReviewTrack(n.id)?'✓ 已在每日复习':'加入每日复习';
+  }
   if(list){
     list.innerHTML=words.length?words.map(w=>'<button class="note-organize-word" type="button" data-note-organize-word="'+esc(w.id)+'"><span>'+esc(w.term)+'</span><small>'+esc((w.definition||'待补释义').split('\n')[0])+'</small></button>').join(''):'<div class="note-organize-empty">还没有关联表达</div>';
   }

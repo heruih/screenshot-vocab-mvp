@@ -51,6 +51,39 @@ function applyLookPrefs(){
 const DEFAULT_HOME_KEY='en-default-home-v1';
 const LIGHT_TIP_DISMISS_KEY='en-note-light-tip-v1';
 const DAILY_TRACK_KEY='en-daily-round-v1';
+const TABBAR_FOLDED_KEY='en-tabbar-folded-v1';
+const REVIEW_TRACKS_KEY='en-review-tracks-v1';
+const REVIEW_TRACK_LIMIT=3;
+const REVIEW_TRACK_TYPES={note:'笔记',tag:'标签',time7d:'最近 7 天',hard:'易错词',due:'全部到期'};
+function tabbarFoldedGet(){
+  try{return localStorage.getItem(TABBAR_FOLDED_KEY)==='1';}catch(_){return false;}
+}
+function tabbarFoldedSet(folded){
+  return aStore(TABBAR_FOLDED_KEY,folded?'1':'0');
+}
+function reviewTracksRead(){
+  const stored=aRead(REVIEW_TRACKS_KEY,[]);
+  if(!Array.isArray(stored))return [];
+  return stored.filter(track=>track&&typeof track.id==='string'&&
+    Object.hasOwn(REVIEW_TRACK_TYPES,track.type)&&typeof track.refId==='string'&&
+    typeof track.label==='string').slice(0,REVIEW_TRACK_LIMIT);
+}
+function reviewTracksSave(tracks){
+  return aStore(REVIEW_TRACKS_KEY,JSON.stringify(tracks.slice(0,REVIEW_TRACK_LIMIT)));
+}
+function reviewTracksAdd({type,refId='',label}){
+  const tracks=reviewTracksRead();
+  if(tracks.some(track=>track.type===type&&track.refId===refId)){
+    toast('这个主题已在每日复习');return false;
+  }
+  if(tracks.length>=REVIEW_TRACK_LIMIT){
+    toast('最多同时保留 3 个复习主题，可先去练习页移除一个','warn');return false;
+  }
+  return reviewTracksSave([...tracks,{id:uid(),type,refId,label,createdAt:Date.now()}]);
+}
+function reviewTracksRemove(id){
+  return reviewTracksSave(reviewTracksRead().filter(track=>track.id!==id));
+}
 function todayDayKey(){
   const d=new Date();
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -88,7 +121,7 @@ function defaultHomeSet(v){
   return next;
 }
 let state=null;
-let ui={sideOpen:false,mode:defaultHomeGet(),folder:'all',note:null,tag:null,lastNote:null,selectedRange:null,empowerText:'',wordFilter:'all',prevMode:'list',search:'',wordSort:'time',wordTag:'',selMode:false,sel:[],logTerm:'',tagEdit:false,tagNewOpen:false,practiceSlide:0};
+let ui={sideOpen:false,mode:defaultHomeGet(),folder:'all',note:null,tag:null,lastNote:null,selectedRange:null,empowerText:'',wordFilter:'all',prevMode:'list',search:'',searchOpen:false,wordSort:'time',wordTag:'',selMode:false,sel:[],logTerm:'',tagEdit:false,tagNewOpen:false,practiceSlide:0};
 
 function defaultState(){
   const t=Date.now();

@@ -29,7 +29,7 @@ const title = ocrPreview ? '截图验收版' : '英语学习笔记';
 const read = (file) => fs.readFile(path.join(source, file), 'utf8');
 
 const template = await read('index.html');
-const style = (await Promise.all(['style.css','ocr-selection.css'].map(read))).join('\n');
+const style = (await Promise.all(['style.css','ocr-selection.css','commercial-ui.css'].map(read))).join('\n');
 const modules = [
   '00_capabilities.js',
   '01_core.js',
@@ -59,6 +59,7 @@ const modules = [
   '13_drag.js',
   '14_account.js',
   '15_onboarding.js',
+  '10m_commercial_ui.js',
   '11_boot.js',
 ];
 const script = (await Promise.all(modules.map((file) => read(path.join('js', file))))).join('');

@@ -67,13 +67,15 @@
         <button class="pane-seg-btn" type="button" data-noteseg="words" role="tab" aria-selected="false">表达库</button>
       </div>
       <h2 id="paneTitle">全部笔记</h2>
+      <button class="comm-only" id="btnScopeMenu" type="button" aria-haspopup="dialog" hidden>📁 全部笔记 ▾</button>
+      <button class="hdr-pill-btn comm-only" id="btnTopSearch" type="button" title="搜索" aria-label="打开搜索" aria-controls="globalSearchBar" aria-expanded="false">🔍</button>
       <button class="hdr-pill-btn comm-only" id="btnButler" type="button" title="学习管家" aria-label="打开学习管家">🎩</button>
       <button class="hdr-pill-btn comm-only" id="btnTopSettings" type="button" title="设置" aria-label="打开设置">⚙️</button>
       <button class="icon-btn" id="btnNewNote" title="新建笔记" aria-label="新建笔记">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       </button>
     </div>
-    <div class="global-search">
+    <div class="global-search" id="globalSearchBar">
       <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
       <input id="globalSearch" type="search" placeholder="搜索单词或笔记内容…" autocomplete="off">
       <button class="search-clear hidden" id="searchClear" aria-label="清除搜索">
@@ -141,7 +143,12 @@
         <div class="note-organize-head"><div><div class="note-organize-kicker">编辑整理</div><h3 id="noteOrganizeTitle">整理这篇笔记</h3></div><button class="modal-close" id="noteOrganizeClose" type="button" aria-label="关闭整理面板">✕</button></div>
         <p class="note-organize-summary" id="noteOrganizeSummary"></p>
         <div class="note-organize-list" id="noteOrganizeWords"></div>
-        <div class="note-organize-actions"><button class="btn" id="noteOrganizeWordsBtn" type="button">打开表达库</button><button class="btn primary" id="noteOrganizeFlashBtn" type="button">去今日复习</button></div>
+        <div class="note-organize-actions">
+          <button class="btn" id="noteOrganizeWordsBtn" type="button">打开表达库</button>
+          <button class="btn primary" id="noteOrganizeFlashBtn" type="button">去今日复习</button>
+          <button class="btn primary comm-only" id="noteOrganizeFreeBtn" type="button">自由练本篇</button>
+          <button class="btn comm-only" id="noteOrganizePinBtn" type="button">加入每日复习</button>
+        </div>
       </div>
     </div>
     <div id="editorDock" class="comm-only" role="toolbar" aria-label="笔记工具栏">
@@ -169,6 +176,7 @@
   <div id="edEmpowerPanel" class="ed-work-row" hidden>
     <button id="btnDict" type="button">查词</button><button id="btnEmpower" type="button">加入词库</button>
     <button id="edSpeak" type="button">对话</button><button id="edWrite" type="button">写作</button>
+    <button class="comm-only" id="edFlash" type="button" hidden>闪卡</button>
   </div>
   <div id="edClipboardActions" class="ed-work-row" hidden>
     <button id="edQuickUndo" type="button">撤销</button>
@@ -792,17 +800,18 @@
 
 <!-- ============ 手机底部导航（编辑页自动隐藏；商业版为桌面/手机统一 3 格纯点底栏） ============ -->
 <nav id="tabbar" aria-label="主导航">
+  <button class="comm-only" id="btnTabFold" type="button" aria-label="收起底栏" aria-expanded="true">⌄</button>
   <button class="tab-item tab-comm" data-tab="capture" type="button">
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-    <span>收词</span>
+    <span class="tab-lbl-comm" aria-hidden="true">📷</span><span>收词</span>
   </button>
   <button class="tab-item" data-tab="today" type="button">
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-    <span class="tab-lbl-legacy">今日</span><span class="tab-lbl-comm">练习</span><i class="tab-dot hidden" id="tabFlashDotToday"></i>
+    <span class="tab-lbl-legacy">今日</span><span class="tab-lbl-comm" aria-hidden="true">🎯</span><span class="tab-lbl-comm">练习</span><i class="tab-dot hidden" id="tabFlashDotToday"></i>
   </button>
   <button class="tab-item" data-tab="list" type="button">
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg>
-    <span>笔记</span>
+    <span class="tab-lbl-comm" aria-hidden="true">📒</span><span>笔记</span>
   </button>
   <button class="tab-item tab-legacy" data-tab="words" type="button">
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
@@ -944,6 +953,33 @@
       <button class="btn primary fr-start" id="frStartBtn" type="button">开始自由复习</button>
     </div>
   </div>
+</div>
+
+<div class="modal comm-only" id="trackCreateModal" role="dialog" aria-modal="true" aria-labelledby="trackCreateTitle" aria-describedby="trackCreateHint" hidden>
+  <form class="modal-card">
+    <div class="wm-head">
+      <b id="trackCreateTitle">添加复习主题</b>
+      <button class="modal-close" id="trackCreateClose" type="button" aria-label="关闭添加复习主题">×</button>
+    </div>
+    <div class="wm-body fr-body">
+      <p class="fr-note" id="trackCreateHint">最多同时保留 3 个主题，共用同一份记忆进度，不会重复考你</p>
+      <label class="fr-sel-field">主题范围
+        <select id="trackCreateType">
+          <option value="note">按笔记</option>
+          <option value="tag">按标签</option>
+          <option value="time7d">最近 7 天</option>
+          <option value="hard">易错词</option>
+          <option value="due">全部到期</option>
+        </select>
+      </label>
+      <label class="fr-sel-field" id="trackCreateRefField" hidden>
+        <span id="trackCreateRefLabel"></span>
+        <select id="trackCreateRef"></select>
+      </label>
+      <p class="fr-preview" id="trackCreatePreview" aria-live="polite"></p>
+      <button class="btn primary fr-start" id="trackCreateSave" type="submit">加入每日复习</button>
+    </div>
+  </form>
 </div>
 
 <!-- OCR 识别单词面板：选图 → 图片上框出单词（像 iPhone 文字识别）→ 点选 → 自由编辑 → 挂载 -->
