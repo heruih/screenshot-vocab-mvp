@@ -131,7 +131,9 @@ function ocrMatchTargets(area){
   const targets=new Map();
   const existing=new Map(state.words.map(w=>[ocrNorm(w.term),w.term]));
   if(area.querySelector('[data-ocr-text]')){
-    for(const [key,pick] of ocrDraftFor(area).picks) targets.set(key,existing.get(key)||pick.term);
+    const draft=ocrDraftFor(area);
+    for(const [key,entry] of (draft.entries||[])) targets.set(key,existing.get(key)||entry.term);
+    for(const [key,pick] of draft.picks) targets.set(key,existing.get(key)||pick.term);
   }
   for(const word of state.words){if(ids.has(word.id))targets.set(ocrNorm(word.term),word.term);}
   for(const term of ocrManualTerms(area.querySelector('[data-ocr-term]').value)){

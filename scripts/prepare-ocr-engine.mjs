@@ -22,7 +22,7 @@ export async function prepareOcrEngine(output){
       'async function sa(A,allRows=false){if(!ID)throw new Error("engine-not-ready")'],
     ['.filter(g=>g.top>C*yF)', '.filter(g=>allRows||g.top>C*yF)'],
     ['export{Ja as init,sa as recognize};',
-      'const recognizeWholeImage=A=>sa(A,true);export{Ja as init,sa as recognize,recognizeWholeImage};']
+      'const recognizeWholeImage=A=>sa(A,true);async function recognizeBoxes(A){if(!ID)throw new Error("engine-not-ready");let I=await Eo.detect(A);return{resizedWidth:I.resizedImageWidth||null,resizedHeight:I.resizedImageHeight||null,texts:(I.texts||[]).map(g=>({text:g.text,mean:g.mean,box:g.box}))};}export{Ja as init,sa as recognize,recognizeWholeImage,recognizeBoxes};']
   ];
   let bundle = bytes.toString('utf8');
   for(const [before,after] of changes){

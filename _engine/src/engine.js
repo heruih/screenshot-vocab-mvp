@@ -69,4 +69,18 @@ function recognizeWholeImage(blobUrl) {
   return recognize(blobUrl, true)
 }
 
-export { init, recognize, recognizeWholeImage }
+async function recognizeBoxes(blobUrl) {
+  if (!ready) throw new Error('engine-not-ready')
+  const result = await ocr.detect(blobUrl)
+  return {
+    resizedWidth: result.resizedImageWidth || null,
+    resizedHeight: result.resizedImageHeight || null,
+    texts: (result.texts || []).map((t) => ({
+      text: t.text,
+      mean: t.mean,
+      box: t.box,
+    })),
+  }
+}
+
+export { init, recognize, recognizeWholeImage, recognizeBoxes }

@@ -30,9 +30,10 @@ function ocrAttachShot(term,dataUrl){
 }
 async function ocrSaveMatches(targets,dataUrl,originalForTerm=()=> ''){
   const words=[];
+  const imageForTerm=typeof dataUrl==='function'?dataUrl:()=>dataUrl;
   try{
     for(const term of targets){
-      if(!await ocrAttachShot(term,dataUrl)) continue;
+      if(!await ocrAttachShot(term,imageForTerm(term))) continue;
       const word=ocrEnsureWord(term);
       words.push(word);
       const original=originalForTerm(term);
@@ -160,7 +161,7 @@ async function ocrImportBatch(files,noteId){
       if(st)st.textContent='正在识别第 '+(i+1)+' / '+files.length+' 张，已保存 '+saved+' 张…';
       try{
         while(ocrRecognition) await ocrWait(ocrRecognition.catch(()=>{}),15000,'上一张识别超时');
-        text=await recognizeOcrPhoto(files[i]);
+        text=await recognizeOcrPhoto(files[i],true);
         candidates=ocrCandidates(text);
       }catch(_){text='';}
     }
@@ -258,26 +259,82 @@ function recognizeOcrPhoto(file,allRows=false){
 }
 /* 识别用最大边：超过就等比缩小，控制 iPhone 全尺寸处理的内存峰值；小于限制的图原样用 */
 const RECOGNIZE_MAX_EDGE=1920;
-function recognitionUrlFor(file){
+function recognitionUrlMeta(file){
   const srcUrl=URL.createObjectURL(file);
   return new Promise((resolve,reject)=>{
     const img=new Image();
     img.onload=()=>{
       let w=img.naturalWidth,h=img.naturalHeight;
-      if(Math.max(w,h)<=RECOGNIZE_MAX_EDGE){ resolve(srcUrl); return; }
+      if(Math.max(w,h)<=RECOGNIZE_MAX_EDGE){ resolve({url:srcUrl,width:w,height:h}); return; }
       const ratio=RECOGNIZE_MAX_EDGE/Math.max(w,h);
       w=Math.max(1,Math.round(w*ratio));h=Math.max(1,Math.round(h*ratio));
       const canvas=document.createElement('canvas');
       canvas.width=w;canvas.height=h;
       try{
         canvas.getContext('2d').drawImage(img,0,0,w,h);
-        canvas.toBlob(blob=>blob?resolve(URL.createObjectURL(blob)):reject(new Error('截图缩放失败')),'image/jpeg',0.9);
+        canvas.toBlob(blob=>blob?resolve({url:URL.createObjectURL(blob),width:w,height:h}):reject(new Error('截图缩放失败')),'image/jpeg',0.9);
       }catch(e){reject(e);}
       finally{URL.revokeObjectURL(srcUrl);}
     };
     img.onerror=()=>{ URL.revokeObjectURL(srcUrl); reject(new Error('image load error')); };
     img.src=srcUrl;
   });
+}
+async function recognitionUrlFor(file){
+  const meta=await recognitionUrlMeta(file);
+  return meta.url;
+}
+let ocrBlurEnhanceEnabled=false;
+function ocrBlurEnhancedUrl(file){
+  const srcUrl=URL.createObjectURL(file);
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const maxSide=Math.max(img.naturalWidth,img.naturalHeight);
+        const scale=Math.min(1.5,RECOGNIZE_MAX_EDGE/maxSide);
+        const w=Math.max(1,Math.round(img.naturalWidth*Math.max(1,scale)));
+        const h=Math.max(1,Math.round(img.naturalHeight*Math.max(1,scale)));
+        const canvas=document.createElement('canvas');
+        canvas.width=w;canvas.height=h;
+        const ctx=canvas.getContext('2d');
+        ctx.drawImage(img,0,0,w,h);
+        const src=ctx.getImageData(0,0,w,h),dst=ctx.createImageData(w,h);
+        const sd=src.data,dd=dst.data,k=[0,-0.6,0,-0.6,3.4,-0.6,0,-0.6,0];
+        for(let y=1;y<h-1;y++){
+          for(let x=1;x<w-1;x++){
+            for(let c=0;c<3;c++){
+              let sum=0,ki=0;
+              for(let ky=-1;ky<=1;ky++)for(let kx=-1;kx<=1;kx++)sum+=sd[((y+ky)*w+(x+kx))*4+c]*k[ki++];
+              dd[(y*w+x)*4+c]=Math.max(0,Math.min(255,sum));
+            }
+            dd[(y*w+x)*4+3]=255;
+          }
+        }
+        ctx.putImageData(dst,0,0);
+        canvas.toBlob(blob=>blob?resolve({url:URL.createObjectURL(blob),width:w,height:h}):reject(new Error('模糊增强处理失败')),'image/png');
+      }catch(e){reject(e);}
+      finally{URL.revokeObjectURL(srcUrl);}
+    };
+    img.onerror=()=>{URL.revokeObjectURL(srcUrl);reject(new Error('image load error'));};
+    img.src=srcUrl;
+  });
+}
+function recognizeOcrBoxes(file,blurEnhance=false){
+  if(ocrRecognition)throw new Error('上一张仍在识别，稍后可重试');
+  ocrRecognition=(async()=>{
+    const meta=blurEnhance?await ocrBlurEnhancedUrl(file):await recognitionUrlMeta(file);
+    const blobUrl=meta.url,refW=meta.width,refH=meta.height;
+    try{
+      if(ocrEngineMod.recognizeBoxes){
+        const res=await ocrEngineMod.recognizeBoxes(blobUrl);
+        return {res,refW,refH};
+      }
+      const txt=ocrEngineMod.recognizeWholeImage?await ocrEngineMod.recognizeWholeImage(blobUrl):await ocrEngineMod.recognize(blobUrl);
+      return {res:{fallbackText:txt},refW,refH};
+    }finally{URL.revokeObjectURL(blobUrl);}
+  })().finally(()=>{ocrRecognition=null;});
+  return ocrWait(ocrRecognition,15000,'本张截图识别超时');
 }
 function ocrResetSingle(){
   ocrDataUrl='';
@@ -289,11 +346,23 @@ function ocrResetSingle(){
   $('#ocrStatus').textContent='';
   $('#ocrImgWrap').classList.add('hidden');
   $('#ocrSelected').classList.add('hidden');
+  $('#ocrImport').classList.remove('ocr-smart-mode');
+  const matchesBox=$('#ocrSelected [data-ocr-matches]');
+  if(matchesBox) matchesBox.hidden=false;
+  $('#ocrQuickNoteBar').hidden=true;
+  $('#ocrQuickNoteMenu').hidden=true;
+  $('#ocrHotspotLayer')?.replaceChildren();
+  $('#ocrPhraseBar').hidden=true;
+  $('#ocrCuratedWrap').hidden=true;
+  $('#ocrCuratedPicks')?.replaceChildren();
+  $('#ocrPerWordCrops').hidden=true;
+  $('#ocrPerWordCrops')?.replaceChildren();
   $('#ocrEdit').value='';
   const editor=$('#ocrEdit').closest('details');
   editor.open=false;
   editor.hidden=true;
   $('#ocrTerm').value='';
+  $('#ocrTerm').hidden=false;
   $('#ocrSelected [data-ocr-matches]').replaceChildren();
   $('#ocrSelected [data-ocr-picker]')?.remove();
   $('#ocrImgWrap [data-ocr-frame]').textContent='框选区域';
@@ -350,16 +419,53 @@ async function ocrRecognizeMatchArea(area,source,framed){
   }
 }
 
-async function ocrImportImage(event,tutorial=false){
-  const input=event.currentTarget;
-  const files=Array.from(input.files||[]);
-  input.value='';
+async function ocrRecognizeSmartSingle(area=$('#ocrSelected'),source=ocrSourceFile){
+  if(!source||ocrMountBusy) return;
+  const version=ocrImportVersion,job={};
+  const status=$('#ocrStatus');
+  const current=()=>ocrImportVersion===version&&ocrReadRuns.get(area)===job&&
+    $('#ocrSheet').classList.contains('show')&&!ocrMountBusy;
+  ocrReadRuns.set(area,job);
+  try{
+    status.textContent=ocrEngineMod
+      ? (ocrBlurEnhanceEnabled?'正在做模糊增强并整图识别…':'正在自动识别整图并定位单词…')
+      : '正在加载本地识别组件…';
+    await loadOcrEngine();
+    while(ocrRecognition&&current()){
+      await ocrWait(ocrRecognition.catch(()=>{}),15000,'上一张仍在识别，请稍后重试');
+    }
+    if(!current()) return;
+    const t0=performance.now();
+    const {res,refW,refH}=await recognizeOcrBoxes(source,ocrBlurEnhanceEnabled);
+    if(!current()) return;
+    if(res.fallbackText!==undefined){
+      const txt=(res.fallbackText||'').trim();
+      if(!txt){status.textContent='这里没读到清楚的英文，可开「模糊增强」或点下方手输。';return;}
+      $('#ocrEdit').value=txt;
+      ocrRenderMatchArea(area);
+      status.textContent='识别完成，可直接点下方词条保存。';
+      return;
+    }
+    const img=$('#ocrImg');
+    const nw=refW||img.naturalWidth||1,nh=refH||img.naturalHeight||1;
+    const info=ocrApplyBoxesResult(area,res,nw,nh);
+    const ms=Math.round(performance.now()-t0);
+    status.textContent=info.wordCount
+      ? `已识别 ${info.wordCount} 词（${ms}ms）：直接点图上生词或下方精选胶囊`
+      : '这里没读到清楚的英文，可点「模糊增强」重试或下方手输';
+  }catch(error){
+    if(current()) status.textContent=(error.message||'识别失败')+'。可重试或下方手输表达。';
+  }
+}
+
+async function ocrImportFiles(files,tutorial=false){
   if(!files.length) return;
   if(files.length>1&&ocrBatchImporting){
     toast('这一批还在导入，可先处理单张截图。','warn');
     return;
   }
   const own=tutorial==='own'||(!tutorial&&files.length===1&&!firstOwnDraft&&firstOwnOffered());
+  const guided=!!tutorial||own||firstGuideInProgress();
   const version=++ocrImportVersion;
   ocrResetSingle();
   firstOwnImporting=own;
@@ -375,10 +481,20 @@ async function ocrImportImage(event,tutorial=false){
   }else if(tutorial){
     noteId=await firstGuidePickNote();
     if(version!==ocrImportVersion||!noteId)return;
-  }else if(firstShotCommercial()||files.length>1){
+  }else if(files.length>1){
     noteId=ui.mode==='edit' && state.notes.some(n=>n.id===ui.note) ? ui.note : await pickNoteForImport();
     if(version!==ocrImportVersion)return;
     if(!noteId){ocrShowPanel('import');return;}
+  }else if(firstShotCommercial()){
+    if(ui.mode==='edit'&&state.notes.some(n=>n.id===ui.note)){
+      noteId=ui.note;
+    }else{
+      const recent=firstGuide.lastNote||firstShotState().lastNote;
+      const fallback=state.notes.some(n=>n.id===recent)?recent:(state.notes[0]?.id||null);
+      noteId=fallback||await pickNoteForImport();
+      if(version!==ocrImportVersion)return;
+      if(!noteId){ocrShowPanel('import');return;}
+    }
   }
   ocrSingleNoteId=noteId;
   if(files.length>1){
@@ -397,12 +513,21 @@ async function ocrImportImage(event,tutorial=false){
     if(version!==ocrImportVersion)return;
     ocrDataUrl=dataUrl;
     ocrSourceFile=f;
-    $('#ocrImg').src=dataUrl;
+    const imgEl=$('#ocrImg');
+    await new Promise(resolve=>{
+      imgEl.onload=resolve;imgEl.onerror=resolve;
+      imgEl.src=dataUrl;
+    });
+    if(version!==ocrImportVersion)return;
     $('#ocrImgWrap').classList.remove('hidden');
     $('#ocrSelected').classList.remove('hidden');
-    if(st)st.textContent='点图查看大图，或选择识别整图／框选。';
+    if(typeof ocrRenderQuickNoteBar==='function') ocrRenderQuickNoteBar(!guided&&firstShotCommercial());
     if(own)firstGuideTarget('ownPreview');
     else if(tutorial)firstGuidePreview();
+    else{
+      if(typeof ocrRenderSmartArea==='function') ocrRenderSmartArea($('#ocrSelected'));
+      ocrRecognizeSmartSingle($('#ocrSelected'),f);
+    }
   }catch(e){
     if(own)firstOwnResetImport();
     else if(tutorial)throw e;
@@ -414,19 +539,29 @@ async function ocrImportImage(event,tutorial=false){
     return;
   }
 }
+
+async function ocrImportImage(event,tutorial=false){
+  const input=event.currentTarget;
+  const files=Array.from(input.files||[]);
+  input.value='';
+  return ocrImportFiles(files,tutorial);
+}
 async function ocrMount(){
   if(ocrMountBusy)return;
   if(!ocrDataUrl){toast('先选一张截图','warn');return;}
   const area=$('#ocrSelected'),targets=ocrMatchTargets(area);
   if(!targets.length){toast('请先选择或输入要匹配的词条','warn');return;}
   if(firstOwnImporting&&targets.length!==1){toast('这次先选一个表达来练。','warn');return;}
-  const dataUrl=ocrSavedImage(area,ocrDataUrl),version=ocrImportVersion,button=$('#ocrMount');
+  const fallbackImg=ocrSavedImage(area,ocrDataUrl),version=ocrImportVersion,button=$('#ocrMount');
+  const dataUrlForTerm=typeof ocrSavedImageForTerm==='function'
+    ? (term=>ocrSavedImageForTerm(area,term,fallbackImg))
+    : fallbackImg;
   const originals=new Map(targets.map(term=>[term,ocrTermOriginal(area,term)]));
   ocrMountBusy=true;button.disabled=true;
   try{
     if(firstShotCommercial()){
       const sample=firstGuideStep==='shotSave';
-      const result=await importShotToNote(ocrSingleNoteId,targets,dataUrl,term=>originals.get(term),sample);
+      const result=await importShotToNote(ocrSingleNoteId,targets,dataUrlForTerm,term=>originals.get(term),sample);
       if(ocrImportVersion!==version)return;
       const own=firstOwnImporting;
       ocrCloseSheet();
@@ -438,7 +573,7 @@ async function ocrMount(){
       }else showImportedNote(result);
       return;
     }
-    const words=await ocrSaveMatches(targets,dataUrl,term=>originals.get(term));
+    const words=await ocrSaveMatches(targets,dataUrlForTerm,term=>originals.get(term));
     if(ocrImportVersion!==version)return;
     if(words.length!==targets.length){toast('部分词条的截图空间已满，可调整后重试','warn');return;}
     ocrCloseSheet();

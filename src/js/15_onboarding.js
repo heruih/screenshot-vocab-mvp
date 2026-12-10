@@ -108,8 +108,9 @@ function firstGuideSave(patch){
 async function importShotToNote(noteId,terms,dataUrl,getOriginal,sample=false){
   const note=state.notes.find(n=>n.id===noteId);
   if(!note)throw new Error('请先选择笔记');
+  const imageForTerm=typeof dataUrl==='function'?dataUrl:()=>dataUrl;
   for(const term of terms){
-    if(!await ocrAttachShot(term,dataUrl))throw new Error('截图空间不足');
+    if(!await ocrAttachShot(term,imageForTerm(term)))throw new Error('截图空间不足');
   }
   if(ui.mode==='edit'&&ui.note===noteId)persistEditor();
   const draft=document.createElement('div');

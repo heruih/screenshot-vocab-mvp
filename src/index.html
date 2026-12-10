@@ -997,19 +997,55 @@
     <div class="wm-body">
       <p class="first-guide-hint" id="firstGuideShotHint" role="status" hidden></p>
       <div id="ocrImport">
+        <div id="ocrQuickNoteBar" class="ocr-quick-note" hidden>
+          <button class="mini-btn ocr-quick-note-btn" id="ocrQuickNoteBtn" type="button" aria-expanded="false">
+            <span class="ocr-qdot"></span>
+            <span id="ocrQuickNoteTitle">未选笔记</span>
+            <span aria-hidden="true">▼</span>
+          </button>
+          <span class="ocr-quick-hint" id="ocrQuickHint">点图上词直接收，支持 Ctrl+V</span>
+          <div id="ocrQuickNoteMenu" class="ocr-quick-menu" hidden>
+            <div id="ocrQuickNoteList"></div>
+            <div class="ocr-quick-new">
+              <input id="ocrQuickNewName" type="text" placeholder="新建笔记标题…">
+              <button class="mini-btn" id="ocrQuickNewBtn" type="button">新建</button>
+            </div>
+          </div>
+        </div>
         <button class="btn primary" id="ocrChooseFile" type="button">选择截图</button>
         <button class="btn" id="firstShotExample" type="button" hidden>用示例截图练习</button>
         <div id="ocrImgWrap" class="hidden">
-          <button class="ocr-preview-button" type="button" data-ocr-preview aria-label="放大截图"><img id="ocrImg" alt="待识别截图"></button>
+          <div class="ocr-stage-frame">
+            <div class="ocr-stage-wrap" id="ocrStageWrap">
+              <img id="ocrImg" alt="待识别截图">
+              <div class="ocr-hotspot-layer" id="ocrHotspotLayer"></div>
+            </div>
+          </div>
+          <div class="ocr-phrase-bar" id="ocrPhraseBar" hidden>
+            <span id="ocrPhraseText">相邻词可合并为短语</span>
+            <div class="ocr-phrase-actions">
+              <button class="mini-btn" id="ocrPhraseMerge" type="button">合并短语</button>
+              <button class="mini-btn" id="ocrPhraseSkip" type="button">分开收</button>
+            </div>
+          </div>
           <div class="ocr-image-tools">
             <button class="btn primary" type="button" data-ocr-whole>识别整图</button>
             <button class="btn" type="button" data-ocr-frame>框选区域</button>
+            <button class="mini-btn" id="ocrBlurEnhance" type="button" aria-pressed="false" title="针对模糊字幕或小字，先放大锐化再识别">模糊增强: 关</button>
             <button class="mini-btn" type="button" data-ocr-restore hidden>恢复原图</button>
           </div>
           <small class="ocr-crop-note" data-ocr-crop-note hidden>本次保存裁后的图片</small>
         </div>
         <div id="ocrStatus" class="ocr-tip" role="status"></div>
         <div id="ocrSelected" class="hidden" data-ocr-area>
+          <div id="ocrCuratedWrap" class="ocr-curated-wrap" hidden>
+            <div class="ocr-curated-head">
+              <span>精选生词（已滤基础词）</span>
+              <span id="ocrCuratedStat"></span>
+            </div>
+            <div id="ocrCuratedPicks" class="ocr-curated-picks"></div>
+          </div>
+          <div id="ocrPerWordCrops" class="ocr-per-word-crops" hidden></div>
           <details class="ocr-text-edit" hidden>
             <summary>修改识别文字</summary>
             <textarea id="ocrEdit" data-ocr-text aria-label="识别文字" placeholder="可补写识别文字" rows="2"></textarea>
@@ -1068,13 +1104,25 @@
   </header>
   <div id="ocrImageViewport" data-no-swipe aria-label="截图预览区域">
     <img id="ocrViewerImage" alt="待识别截图" draggable="false">
-    <div id="ocrRegionBox" hidden></div>
+    <div id="ocrRegionBox" hidden>
+      <div class="ocr-crop-move" data-crop-drag="move"></div>
+      <div class="ocr-crop-edge edge-n" data-crop-drag="n"></div>
+      <div class="ocr-crop-edge edge-s" data-crop-drag="s"></div>
+      <div class="ocr-crop-edge edge-w" data-crop-drag="w"></div>
+      <div class="ocr-crop-edge edge-e" data-crop-drag="e"></div>
+      <div class="ocr-crop-corner corner-nw" data-crop-drag="nw"></div>
+      <div class="ocr-crop-corner corner-ne" data-crop-drag="ne"></div>
+      <div class="ocr-crop-corner corner-sw" data-crop-drag="sw"></div>
+      <div class="ocr-crop-corner corner-se" data-crop-drag="se"></div>
+    </div>
   </div>
   <p class="first-guide-hint" id="firstGuideFrameHint" role="status" hidden></p>
   <p id="ocrViewerHint" class="ocr-viewer-hint" aria-live="polite"></p>
   <footer class="ocr-image-tools">
     <button id="ocrRegionApply" class="btn primary" type="button" disabled>识别框内</button>
     <button id="ocrRegionSave" class="btn" type="button" disabled>裁切并识别</button>
+    <button id="ocrRegionCropReset" class="btn" type="button" hidden>恢复智能框</button>
+    <button id="ocrRegionCropSave" class="btn primary" type="button" hidden>确认微调</button>
   </footer>
 </dialog>
 
